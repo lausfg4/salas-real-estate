@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
-import { properties, blogPosts, testimonials } from "@/data/properties";
+import { blogPosts, testimonials } from "@/data/properties";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStore } from "@/context/StoreContext";
 
 export default function HomePage() {
   const { locale, t } = useLanguage();
+  const { properties } = useStore();
   const router = useRouter();
   const [operation, setOperation] = useState("all");
   const [zone, setZone] = useState("all");
@@ -18,7 +20,7 @@ export default function HomePage() {
 
   const featuredProject = properties.find((p) => p.featured) || properties[0];
   const secondaryProjects = properties
-    .filter((p) => p.category === "proyecto" && p.slug !== featuredProject.slug)
+    .filter((p) => p.category === "proyecto" && p.slug !== featuredProject?.slug)
     .slice(0, 2);
   const resaleProperties = properties.filter((p) => p.category === "segunda").slice(0, 3);
 
@@ -114,38 +116,40 @@ export default function HomePage() {
           </Reveal>
 
           {/* Featured Project */}
-          <Reveal>
-            <Link
-              href={`/propiedades/${featuredProject.slug}`}
-              className="group grid grid-cols-1 lg:grid-cols-12 bg-white border border-warm-border overflow-hidden"
-            >
-              <div className="lg:col-span-7 relative min-h-[300px] lg:min-h-[400px] overflow-hidden bg-emerald-deep">
-                <img
-                  src={featuredProject.image}
-                  alt={featuredProject.titleEs}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-                <span className="absolute top-5 left-5 bg-champagne text-emerald-deep text-xs font-semibold px-3 py-1">
-                  {t.home.featuredTag}
-                </span>
-              </div>
-              <div className="lg:col-span-5 p-8 md:p-12 flex flex-col justify-center gap-4">
-                <span className="text-xs font-medium text-champagne">{featuredProject.zone}</span>
-                <h3 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
-                  {locale === "es" ? featuredProject.titleEs : featuredProject.titleEn}
-                </h3>
-                <p className="text-sm md:text-base text-stone-muted leading-relaxed">
-                  {locale === "es" ? featuredProject.summaryEs : featuredProject.summaryEn}
-                </p>
-                <p className="text-xl font-semibold text-emerald-brand pt-1">
-                  {featuredProject.priceLabel}
-                </p>
-                <span className="mt-2 inline-block bg-emerald-brand group-hover:bg-emerald-deep text-white text-sm font-semibold px-6 py-3 rounded-[2px] self-start transition-colors">
-                  {t.home.viewProject}
-                </span>
-              </div>
-            </Link>
-          </Reveal>
+          {featuredProject && (
+            <Reveal>
+              <Link
+                href={`/propiedades/${featuredProject.slug}`}
+                className="group grid grid-cols-1 lg:grid-cols-12 bg-white border border-warm-border overflow-hidden"
+              >
+                <div className="lg:col-span-7 relative min-h-[300px] lg:min-h-[400px] overflow-hidden bg-emerald-deep">
+                  <img
+                    src={featuredProject.image}
+                    alt={featuredProject.titleEs}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-5 left-5 bg-champagne text-emerald-deep text-xs font-semibold px-3 py-1">
+                    {t.home.featuredTag}
+                  </span>
+                </div>
+                <div className="lg:col-span-5 p-8 md:p-12 flex flex-col justify-center gap-4">
+                  <span className="text-xs font-medium text-champagne">{featuredProject.zone}</span>
+                  <h3 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
+                    {locale === "es" ? featuredProject.titleEs : featuredProject.titleEn}
+                  </h3>
+                  <p className="text-sm md:text-base text-stone-muted leading-relaxed">
+                    {locale === "es" ? featuredProject.summaryEs : featuredProject.summaryEn}
+                  </p>
+                  <p className="text-xl font-semibold text-emerald-brand pt-1">
+                    {featuredProject.priceLabel}
+                  </p>
+                  <span className="mt-2 inline-block bg-emerald-brand group-hover:bg-emerald-deep text-white text-sm font-semibold px-6 py-3 rounded-[2px] self-start transition-colors">
+                    {t.home.viewProject}
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
+          )}
 
           {/* 2 Secondary Projects */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10">

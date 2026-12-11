@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { properties as initialProperties, Property } from "@/data/properties";
+import { Property } from "@/data/properties";
 import { supabase } from "@/lib/supabase";
 
 export interface User {
@@ -114,50 +114,71 @@ function mapDbProperty(row: Record<string, unknown>): Property {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [properties, setProperties] = useState<Property[]>(initialProperties);
+  const [properties, setProperties] = useState<Property[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
-  const [leads, setLeads] = useState<Lead[]>([
-    {
-      id: "lead-1",
-      type: "visita",
-      name: "Carlos Mendoza",
-      contact: "+507 6234-5678",
-      message: "Me gustaría coordinar una visita esta semana.",
-      propertyTitle: "Penthouse vista al mar",
-      createdAt: "Hoy, 10:30 AM",
-    },
-  ]);
-  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>(initialAudit);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
 
-  // Hydrate from Supabase (live PostgreSQL) + localStorage fallback
+  // Hydrate live from Backend API (/api/properties) + Supabase Auth
   useEffect(() => {
-    async function loadFromSupabase() {
+    async function loadInitialData() {
       try {
-        const { data: dbProps } = await supabase
-          .from("properties")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (dbProps && dbProps.length > 0) {
-          setProperties(dbProps.map(mapDbProperty));
+        const [resProps, { data: authData }] = await Promise.all([
+          fetch("/api/properties"),
+          supabase.auth.getUser(),
+        ]);
+
+        if (resProps.ok) {
+          const json = await resProps.json();
+          if (Array.isArray(json.data)) {
+            setProperties(json.data.map(mapDbProperty));
+          }
+        }
+
+        if (authData?.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("full_name, role")
+            .eq("id", authData.user.id)
+            .single();
+
+          const role = profile?.role === "admin" ? "admin" : "client";
+          setUser({
+            id: authData.user.id,
+            name: profile?.full_name || authData.user.email?.split("@")[0] || "Usuario",
+            email: authData.user.email || "",
+            role,
+          });
+
+          if (role === "admin") {
+            const [resLeads, resAudit] = await Promise.all([
+              fetch("/api/leads"),
+              fetch("/api/audit"),
+            ]);
+            if (resLeads.ok) {
+              const lj = await resLeads.json();
+              if (Array.isArray(lj.data)) setLeads(lj.data);
+            }
+            if (resAudit.ok) {
+              const aj = await resAudit.json();
+              if (Array.isArray(aj.data)) setAuditLogs(aj.data);
+            }
+          }
+        } else {
+          setUser(null);
         }
       } catch {
-        // fallback to local
+        // network fallback
       }
     }
-    loadFromSupabase();
+    loadInitialData();
 
     try {
-      const savedUser = localStorage.getItem("salas_user");
-      if (savedUser) setUser(JSON.parse(savedUser));
       const savedFavs = localStorage.getItem("salas_favorites");
       if (savedFavs) setFavorites(JSON.parse(savedFavs));
       const savedRecent = localStorage.getItem("salas_recent");
       if (savedRecent) setRecentlyViewed(JSON.parse(savedRecent));
-      const savedLeads = localStorage.getItem("salas_leads");
-      if (savedLeads) setLeads(JSON.parse(savedLeads));
-      const savedAudit = localStorage.getItem("salas_audit_logs");
-      if (savedAudit) setAuditLogs(JSON.parse(savedAudit));
     } catch {
       // ignore storage errors
     }
@@ -294,14 +315,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("salas_leads", JSON.stringify(next));
       return next;
     });
-    supabase.from("leads").insert({
-      user_id: user?.id || null,
-      type: lead.type,
-      name: lead.name,
-      contact: lead.contact,
-      message: lead.message,
-      property_title: lead.propertyTitle || null,
-    }).then(() => {});
+    fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: lead.type,
+        name: lead.name,
+        contact: lead.contact,
+        message: lead.message,
+        property_title: lead.propertyTitle || null,
+      }),
+    }).catch(() => {});
     pushAudit(
       "solicitud",
       "Lead",

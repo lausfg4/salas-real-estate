@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Trash2, PlusCircle, ShieldCheck, Search, Upload, X } from "lucide-react";
 import { useStore, AuditAction, AuditEntity } from "@/context/StoreContext";
 import { Property } from "@/data/properties";
+import { uploadPropertyImage } from "@/lib/storage";
 
 export default function AdminPage() {
   const { user, logout, properties, addProperty, deleteProperty, leads, auditLogs } = useStore();
@@ -45,18 +46,13 @@ export default function AdminPage() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [summary, setSummary] = useState("");
 
-  function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setUploadedImages((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    for (const file of Array.from(files)) {
+      const url = await uploadPropertyImage(file);
+      setUploadedImages((prev) => [...prev, url]);
+    }
     e.target.value = "";
   }
 
