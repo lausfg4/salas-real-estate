@@ -130,26 +130,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>(initialAudit);
 
-  // Hydrate from Supabase (live PostgreSQL) + localStorage fallback
+  // Hydrate from Supabase Auth + PostgreSQL (never trust localStorage for user role)
   useEffect(() => {
     async function loadFromSupabase() {
       try {
-        const { data: dbProps } = await supabase
-          .from("properties")
-          .select("*")
-          .order("created_at", { ascending: false });
+        const [{ data: authData }, { data: dbProps }] = await Promise.all([
+          supabase.auth.getUser(),
+          supabase.from("properties").select("*").order("created_at", { ascending: false }),
+        ]);
+
         if (dbProps && dbProps.length > 0) {
           setProperties(dbProps.map(mapDbProperty));
         }
+
+        if (authData?.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("full_name, role")
+            .eq("id", authData.user.id)
+            .single();
+
+          setUser({
+            id: authData.user.id,
+            name: profile?.full_name || authData.user.email?.split("@")[0] || "Usuario",
+            email: authData.user.email || "",
+            role: profile?.role === "admin" ? "admin" : "client",
+          });
+        } else {
+          setUser(null);
+        }
       } catch {
-        // fallback to local
+        // fallback gracefully
       }
     }
     loadFromSupabase();
 
     try {
-      const savedUser = localStorage.getItem("salas_user");
-      if (savedUser) setUser(JSON.parse(savedUser));
       const savedFavs = localStorage.getItem("salas_favorites");
       if (savedFavs) setFavorites(JSON.parse(savedFavs));
       const savedRecent = localStorage.getItem("salas_recent");
