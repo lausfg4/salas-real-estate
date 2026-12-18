@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X, User as UserIcon } from "lucide-react";
+import { Menu, User as UserIcon } from "lucide-react";
 import { Logo } from "./Logo";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -106,49 +113,71 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setLocale(locale === "es" ? "en" : "es")}
-            className="px-2.5 py-1.5 border border-warm-border rounded-[2px] text-xs font-semibold text-emerald-deep"
+            className="px-2.5 py-1.5 border border-warm-border rounded-[2px] text-xs font-semibold text-emerald-deep cursor-pointer"
           >
             {locale.toUpperCase()}
           </button>
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            aria-label="Abrir menú"
-            className="p-2 text-emerald-deep"
-          >
-            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                aria-label="Abrir menú"
+                className="p-2 text-emerald-deep cursor-pointer hover:bg-cream rounded-[2px] transition-colors"
+              >
+                <Menu className="w-6 h-6" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="right">
+              <SheetHeader>
+                <SheetTitle>Salas Real Estate</SheetTitle>
+              </SheetHeader>
+              <nav className="flex flex-col gap-1 pt-2" aria-label="Navegación móvil">
+                {navItems.map((item) => {
+                  const active =
+                    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`text-base py-2.5 border-b border-warm-border/70 transition-colors ${
+                        active
+                          ? "font-semibold text-emerald-deep"
+                          : "text-stone-muted hover:text-emerald-deep"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+              <div className="mt-auto flex flex-col gap-3 pt-4 border-t border-warm-border">
+                <Link
+                  href={user ? (user.role === "admin" ? "/admin" : "/perfil") : "/login"}
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center justify-center gap-2 border border-warm-border hover:border-emerald-brand text-emerald-deep text-sm font-semibold px-5 py-3 rounded-[2px] transition-colors"
+                >
+                  <UserIcon className="w-4 h-4" />
+                  {user
+                    ? user.role === "admin"
+                      ? "Panel Admin"
+                      : user.name.split(" ")[0]
+                    : locale === "es"
+                    ? "Ingresar"
+                    : "Sign in"}
+                </Link>
+                <Link
+                  href="/vende-o-alquila"
+                  onClick={() => setOpen(false)}
+                  className="bg-emerald-brand hover:bg-emerald-deep text-white text-center text-sm font-semibold px-5 py-3 rounded-[2px] transition-colors"
+                >
+                  {t.nav.agendar}
+                </Link>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      {open && (
-        <div className="xl:hidden bg-ivory border-b border-warm-border px-5 py-6 flex flex-col gap-4">
-          {navItems.map((item) => {
-            const active =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={`text-base py-1 ${
-                  active ? "font-semibold text-emerald-deep" : "text-stone-muted"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <Link
-            href="/vende-o-alquila"
-            onClick={() => setOpen(false)}
-            className="mt-2 bg-emerald-brand text-white text-center text-sm font-semibold px-5 py-3 rounded-[2px]"
-          >
-            {t.nav.agendar}
-          </Link>
-        </div>
-      )}
     </header>
   );
 }

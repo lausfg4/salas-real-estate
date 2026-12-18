@@ -9,6 +9,15 @@ import { Reveal } from "@/components/Reveal";
 import { blogPosts, testimonials } from "@/data/properties";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function HomePage() {
   const { locale, t } = useLanguage();
@@ -44,59 +53,59 @@ export default function HomePage() {
           onSubmit={handleSearch}
           className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-end"
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-stone-muted">
               {t.quickSearch.operation}
             </label>
-            <select
-              value={operation}
-              onChange={(e) => setOperation(e.target.value)}
-              className="text-sm font-semibold text-charcoal bg-ivory border border-warm-border px-3 py-2.5 rounded-[2px] focus:outline-none focus:border-emerald-brand"
-            >
-              <option value="all">{t.quickSearch.operationAll}</option>
-              <option value="compra">{t.quickSearch.buy}</option>
-              <option value="alquiler">{t.quickSearch.rent}</option>
-            </select>
+            <Select value={operation} onValueChange={setOperation}>
+              <SelectTrigger className="h-[42px] font-semibold">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t.quickSearch.operationAll}</SelectItem>
+                <SelectItem value="compra">{t.quickSearch.buy}</SelectItem>
+                <SelectItem value="alquiler">{t.quickSearch.rent}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-stone-muted">{t.quickSearch.zone}</label>
-            <select
-              value={zone}
-              onChange={(e) => setZone(e.target.value)}
-              className="text-sm font-semibold text-charcoal bg-ivory border border-warm-border px-3 py-2.5 rounded-[2px] focus:outline-none focus:border-emerald-brand"
-            >
-              <option value="all">{t.quickSearch.zoneAll}</option>
-              <option value="Costa del Este">Costa del Este</option>
-              <option value="Santa María">Santa María</option>
-              <option value="Punta Pacífica">Punta Pacífica</option>
-              <option value="San Francisco">San Francisco</option>
-              <option value="Clayton">Clayton</option>
-              <option value="Playa Blanca">Playa Blanca</option>
-            </select>
+            <Select value={zone} onValueChange={setZone}>
+              <SelectTrigger className="h-[42px] font-semibold">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t.quickSearch.zoneAll}</SelectItem>
+                <SelectItem value="Costa del Este">Costa del Este</SelectItem>
+                <SelectItem value="Santa María">Santa María</SelectItem>
+                <SelectItem value="Punta Pacífica">Punta Pacífica</SelectItem>
+                <SelectItem value="San Francisco">San Francisco</SelectItem>
+                <SelectItem value="Clayton">Clayton</SelectItem>
+                <SelectItem value="Playa Blanca">Playa Blanca</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-stone-muted">
               {t.quickSearch.category}
             </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="text-sm font-semibold text-charcoal bg-ivory border border-warm-border px-3 py-2.5 rounded-[2px] focus:outline-none focus:border-emerald-brand"
-            >
-              <option value="all">{t.quickSearch.categoryAll}</option>
-              <option value="proyecto">{t.quickSearch.categoryProject}</option>
-              <option value="segunda">{t.quickSearch.categoryResale}</option>
-            </select>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="h-[42px] font-semibold">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t.quickSearch.categoryAll}</SelectItem>
+                <SelectItem value="proyecto">{t.quickSearch.categoryProject}</SelectItem>
+                <SelectItem value="segunda">{t.quickSearch.categoryResale}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <button
-            type="submit"
-            className="bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold px-6 py-2.5 rounded-[2px] h-[42px] cursor-pointer transition-colors"
-          >
+          <Button type="submit" className="h-[42px]">
             {t.quickSearch.searchBtn}
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -128,9 +137,9 @@ export default function HomePage() {
                     alt={featuredProject.titleEs}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
-                  <span className="absolute top-5 left-5 bg-champagne text-emerald-deep text-xs font-semibold px-3 py-1">
+                  <Badge variant="champagne" className="absolute top-5 left-5 bg-champagne text-emerald-deep px-3 py-1">
                     {t.home.featuredTag}
-                  </span>
+                  </Badge>
                 </div>
                 <div className="lg:col-span-5 p-8 md:p-12 flex flex-col justify-center gap-4">
                   <span className="text-xs font-medium text-champagne">{featuredProject.zone}</span>

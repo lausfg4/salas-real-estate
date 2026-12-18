@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
+import { Badge } from "@/components/ui/badge";
 
 export default function SobreMiPage() {
   const { t } = useLanguage();
@@ -21,7 +22,9 @@ export default function SobreMiPage() {
             </div>
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-7 flex flex-col gap-6">
-            <span className="text-sm font-medium text-champagne">{t.aboutPage.role}</span>
+            <Badge variant="champagne" className="self-start">
+              {t.aboutPage.role}
+            </Badge>
             <h1 className="font-serif font-bold text-4xl md:text-5xl text-emerald-deep">
               {t.aboutPage.title}
             </h1>
@@ -44,11 +47,13 @@ export default function SobreMiPage() {
           [t.home.cred1Title, t.home.cred1Sub],
           [t.home.cred2Title, t.home.cred2Sub],
           [t.home.cred3Title, t.home.cred3Sub],
-        ].map(([title, sub]) => (
-          <div key={title} className="bg-white border border-warm-border p-8 flex flex-col gap-2">
-            <h2 className="font-serif font-semibold text-2xl text-emerald-deep">{title}</h2>
-            <p className="text-sm text-stone-muted">{sub}</p>
-          </div>
+        ].map(([title, sub], idx) => (
+          <Reveal key={title} delay={idx * 0.08}>
+            <div className="bg-white border border-warm-border rounded-[2px] p-8 flex flex-col gap-2 h-full">
+              <h2 className="font-serif font-semibold text-2xl text-emerald-deep">{title}</h2>
+              <p className="text-sm text-stone-muted">{sub}</p>
+            </div>
+          </Reveal>
         ))}
       </section>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { PropertyCard } from "./PropertyCard";
 import { useLanguage } from "@/context/LanguageContext";
@@ -26,15 +27,27 @@ interface CatalogViewProps {
   category: "proyecto" | "segunda";
 }
 
-export function CatalogView({ category }: CatalogViewProps) {
+function CatalogViewInner({ category }: CatalogViewProps) {
   const { locale, t } = useLanguage();
   const { properties } = useStore();
+  const searchParams = useSearchParams();
   const [zone, setZone] = useState("all");
   const [operation, setOperation] = useState("all");
   const [delivery, setDelivery] = useState("all");
   const [priceRange, setPriceRange] = useState("all");
   const [minBeds, setMinBeds] = useState("0");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    const opParam = searchParams.get("op");
+    const zoneParam = searchParams.get("zona");
+    if (opParam === "compra" || opParam === "alquiler") {
+      setOperation(opParam);
+    }
+    if (zoneParam) {
+      setZone(zoneParam);
+    }
+  }, [searchParams]);
 
   const baseList = useMemo(
     () => properties.filter((p) => p.category === category),
@@ -302,5 +315,13 @@ export function CatalogView({ category }: CatalogViewProps) {
         )}
       </section>
     </div>
+  );
+}
+
+export function CatalogView({ category }: CatalogViewProps) {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh] bg-ivory" />}>
+      <CatalogViewInner category={category} />
+    </Suspense>
   );
 }

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { blogPosts } from "@/data/properties";
 import { useLanguage } from "@/context/LanguageContext";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export default function BlogPage() {
   const { locale, t } = useLanguage();
@@ -32,18 +34,15 @@ export default function BlogPage() {
           <p className="text-base text-stone-muted max-w-2xl">{t.blogPage.subtitle}</p>
           <div className="flex flex-wrap gap-2.5 pt-2">
             {categories.map((cat) => (
-              <button
+              <Button
                 key={cat.id}
                 type="button"
+                size="sm"
+                variant={selectedCat === cat.id ? "default" : "outline"}
                 onClick={() => setSelectedCat(cat.id)}
-                className={`px-4 py-2 text-xs font-semibold rounded-[2px] cursor-pointer transition-colors ${
-                  selectedCat === cat.id
-                    ? "bg-emerald-brand text-white"
-                    : "bg-white border border-warm-border text-charcoal hover:border-emerald-brand"
-                }`}
               >
                 {cat.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -60,9 +59,9 @@ export default function BlogPage() {
             />
           </div>
           <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-center gap-4">
-            <span className="text-xs font-semibold text-champagne">
+            <Badge variant="champagne" className="self-start">
               {locale === "es" ? featured.categoryEs : featured.categoryEn}
-            </span>
+            </Badge>
             <h2 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
               {locale === "es" ? featured.titleEs : featured.titleEn}
             </h2>
