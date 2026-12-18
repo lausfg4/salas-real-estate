@@ -3,9 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { useStore } from "@/context/StoreContext";
 import { PropertyCard } from "@/components/PropertyCard";
 import { useLanguage } from "@/context/LanguageContext";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function PerfilPage() {
   const { user, logout, properties, favorites, recentlyViewed, leads } = useStore();
@@ -42,9 +52,9 @@ export default function PerfilPage() {
       <section className="bg-cream border-b border-warm-border py-12 md:py-14">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-champagne">
+            <Badge variant={user.role === "admin" ? "champagne" : "secondary"} className="self-start">
               {user.role === "admin" ? "Administradora" : "Perfil de cliente"}
-            </span>
+            </Badge>
             <h1 className="font-serif font-bold text-3xl md:text-4xl text-emerald-deep">
               Hola, {user.name}
             </h1>
@@ -126,45 +136,58 @@ export default function PerfilPage() {
               mercado.
             </p>
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-emerald-deep">Zona preferida</label>
-                <select
+                <Select
                   value={prefZone}
-                  onChange={(e) => {
-                    setPrefZone(e.target.value);
+                  onValueChange={(value) => {
+                    setPrefZone(value);
                     setPrefSaved(false);
                   }}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
                 >
-                  <option>Costa del Este</option>
-                  <option>Santa María</option>
-                  <option>Punta Pacífica</option>
-                  <option>San Francisco</option>
-                  <option>Playa Blanca</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Costa del Este">Costa del Este</SelectItem>
+                    <SelectItem value="Santa María">Santa María</SelectItem>
+                    <SelectItem value="Punta Pacífica">Punta Pacífica</SelectItem>
+                    <SelectItem value="San Francisco">San Francisco</SelectItem>
+                    <SelectItem value="Playa Blanca">Playa Blanca</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-emerald-deep">Presupuesto</label>
-                <select
+                <Select
                   value={prefBudget}
-                  onChange={(e) => {
-                    setPrefBudget(e.target.value);
+                  onValueChange={(value) => {
+                    setPrefBudget(value);
                     setPrefSaved(false);
                   }}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
                 >
-                  <option>Hasta $300,000</option>
-                  <option>$300,000 – $600,000</option>
-                  <option>Más de $600,000</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Hasta $300,000">Hasta $300,000</SelectItem>
+                    <SelectItem value="$300,000 – $600,000">$300,000 – $600,000</SelectItem>
+                    <SelectItem value="Más de $600,000">Más de $600,000</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <button
+              <Button
                 type="button"
-                onClick={() => setPrefSaved(true)}
-                className="mt-2 bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold py-2.5 px-5 rounded-[2px] self-start cursor-pointer"
+                className="mt-2 self-start"
+                onClick={() => {
+                  setPrefSaved(true);
+                  toast.success("Preferencias guardadas", {
+                    description: `${prefZone} · ${prefBudget}`,
+                  });
+                }}
               >
                 Guardar preferencias
-              </button>
+              </Button>
               {prefSaved && (
                 <p className="text-xs font-medium text-emerald-brand">
                   Preferencias guardadas correctamente.

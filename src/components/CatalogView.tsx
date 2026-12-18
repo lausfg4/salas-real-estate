@@ -5,6 +5,22 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { PropertyCard } from "./PropertyCard";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 interface CatalogViewProps {
   category: "proyecto" | "segunda";
@@ -83,8 +99,93 @@ export function CatalogView({ category }: CatalogViewProps) {
       ? "result"
       : "results";
 
-  const selectClass =
-    "text-sm font-medium text-charcoal bg-ivory border border-warm-border px-3.5 py-2 rounded-[2px] focus:outline-none focus:border-emerald-brand cursor-pointer";
+  const filterSelects = (isMobile: boolean) => (
+    <>
+      <Select value={zone} onValueChange={setZone}>
+        <SelectTrigger className={isMobile ? "w-full" : "w-[180px]"}>
+          <SelectValue placeholder={locale === "es" ? "Zona: Todas" : "Area: All"} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">
+            {locale === "es" ? "Zona: Todas" : "Area: All"}
+          </SelectItem>
+          {zones.map((z) => (
+            <SelectItem key={z} value={z}>
+              {z}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {category === "proyecto" ? (
+        <Select value={delivery} onValueChange={setDelivery}>
+          <SelectTrigger className={isMobile ? "w-full" : "w-[195px]"}>
+            <SelectValue
+              placeholder={
+                locale === "es" ? "Entrega: 2026 – 2027" : "Delivery: 2026 – 2027"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {locale === "es" ? "Entrega: 2026 – 2027" : "Delivery: 2026 – 2027"}
+            </SelectItem>
+            <SelectItem value="2026">2026</SelectItem>
+            <SelectItem value="2027">2027</SelectItem>
+          </SelectContent>
+        </Select>
+      ) : (
+        <Select value={operation} onValueChange={setOperation}>
+          <SelectTrigger className={isMobile ? "w-full" : "w-[225px]"}>
+            <SelectValue
+              placeholder={
+                locale === "es" ? "Operación: Compra / Alquiler" : "Operation: Buy / Rent"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {locale === "es" ? "Operación: Compra / Alquiler" : "Operation: Buy / Rent"}
+            </SelectItem>
+            <SelectItem value="compra">{t.quickSearch.buy}</SelectItem>
+            <SelectItem value="alquiler">{t.quickSearch.rent}</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
+
+      <Select value={priceRange} onValueChange={setPriceRange}>
+        <SelectTrigger className={isMobile ? "w-full" : "w-[185px]"}>
+          <SelectValue placeholder={locale === "es" ? "Precio: Todos" : "Price: Any"} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">
+            {locale === "es" ? "Precio: Todos" : "Price: Any"}
+          </SelectItem>
+          <SelectItem value="under350">
+            {locale === "es" ? "Hasta $350,000" : "Up to $350,000"}
+          </SelectItem>
+          <SelectItem value="350to600">$350,000 – $600,000</SelectItem>
+          <SelectItem value="over600">
+            {locale === "es" ? "Más de $600,000" : "Over $600,000"}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+
+      <Select value={minBeds} onValueChange={setMinBeds}>
+        <SelectTrigger className={isMobile ? "w-full" : "w-[180px]"}>
+          <SelectValue placeholder={locale === "es" ? "Recámaras: Todas" : "Bedrooms: Any"} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="0">
+            {locale === "es" ? "Recámaras: Todas" : "Bedrooms: Any"}
+          </SelectItem>
+          <SelectItem value="2">2+ {t.detail.bedrooms}</SelectItem>
+          <SelectItem value="3">3+ {t.detail.bedrooms}</SelectItem>
+          <SelectItem value="4">4+ {t.detail.bedrooms}</SelectItem>
+        </SelectContent>
+      </Select>
+    </>
+  );
 
   return (
     <div>
@@ -94,100 +195,63 @@ export function CatalogView({ category }: CatalogViewProps) {
           <h1 className="font-serif font-bold text-4xl md:text-5xl text-emerald-deep">{title}</h1>
           <p className="text-base text-stone-muted max-w-2xl leading-relaxed">{subtitle}</p>
 
-          {/* Mobile filter toggle */}
+          {/* Mobile filter drawer (shadcn Sheet) */}
           <div className="md:hidden pt-2">
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-              className="w-full flex items-center justify-between px-4 py-3 bg-white border border-warm-border rounded-[2px] text-sm font-semibold text-emerald-deep"
-            >
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4" />
-                {t.catalog.filtersBtn}
-                {activeChips.length > 0 ? ` (${activeChips.length})` : ""}
-              </span>
-              <span className="text-emerald-brand font-medium">
-                {filtered.length} {resultWord}
-              </span>
-            </button>
+            <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-white border border-warm-border rounded-[2px] text-sm font-semibold text-emerald-deep cursor-pointer hover:border-champagne transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    {t.catalog.filtersBtn}
+                    {activeChips.length > 0 ? ` (${activeChips.length})` : ""}
+                  </span>
+                  <span className="text-emerald-brand font-medium">
+                    {filtered.length} {resultWord}
+                  </span>
+                </button>
+              </SheetTrigger>
+              <SheetContent side="right">
+                <SheetHeader>
+                  <SheetTitle>{t.catalog.filtersBtn}</SheetTitle>
+                  <SheetDescription>
+                    {t.catalog.showing} {filtered.length} {resultWord}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="flex flex-col gap-3 pt-2">{filterSelects(true)}</div>
+                <div className="mt-auto flex flex-col gap-2.5 pt-4 border-t border-warm-border">
+                  <Button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    className="w-full"
+                  >
+                    {locale === "es" ? `Ver ${filtered.length} ${resultWord}` : `View ${filtered.length} ${resultWord}`}
+                  </Button>
+                  {activeChips.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={clearAll}
+                      className="w-full"
+                    >
+                      {t.catalog.clearFilters}
+                    </Button>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
 
-          {/* Compact Figma-style Filter Bar */}
-          <div
-            className={`${
-              mobileFiltersOpen ? "flex" : "hidden md:inline-flex"
-            } flex-col md:flex-row flex-wrap md:items-center gap-3 bg-white border border-warm-border p-3.5 rounded-[2px] mt-2 md:self-start`}
-          >
-            <select value={zone} onChange={(e) => setZone(e.target.value)} className={selectClass}>
-              <option value="all">
-                {locale === "es" ? "Zona: Todas" : "Area: All"}
-              </option>
-              {zones.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </select>
-
-            {category === "proyecto" ? (
-              <select
-                value={delivery}
-                onChange={(e) => setDelivery(e.target.value)}
-                className={selectClass}
-              >
-                <option value="all">
-                  {locale === "es" ? "Entrega: 2026 – 2027" : "Delivery: 2026 – 2027"}
-                </option>
-                <option value="2026">2026</option>
-                <option value="2027">2027</option>
-              </select>
-            ) : (
-              <select
-                value={operation}
-                onChange={(e) => setOperation(e.target.value)}
-                className={selectClass}
-              >
-                <option value="all">
-                  {locale === "es" ? "Operación: Compra / Alquiler" : "Operation: Buy / Rent"}
-                </option>
-                <option value="compra">{t.quickSearch.buy}</option>
-                <option value="alquiler">{t.quickSearch.rent}</option>
-              </select>
+          {/* Desktop Filter Bar */}
+          <div className="hidden md:inline-flex flex-wrap items-center gap-3 bg-white border border-warm-border p-3.5 rounded-[2px] mt-2 self-start">
+            {filterSelects(false)}
+            {activeChips.length > 0 && (
+              <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
+                {t.catalog.clearFilters}
+              </Button>
             )}
-
-            <select
-              value={priceRange}
-              onChange={(e) => setPriceRange(e.target.value)}
-              className={selectClass}
-            >
-              <option value="all">
-                {locale === "es" ? "Precio: Todos" : "Price: Any"}
-              </option>
-              <option value="under350">{locale === "es" ? "Hasta $350,000" : "Up to $350,000"}</option>
-              <option value="350to600">$350,000 – $600,000</option>
-              <option value="over600">{locale === "es" ? "Más de $600,000" : "Over $600,000"}</option>
-            </select>
-
-            <select
-              value={minBeds}
-              onChange={(e) => setMinBeds(e.target.value)}
-              className={selectClass}
-            >
-              <option value="0">
-                {locale === "es" ? "Recámaras: Todas" : "Bedrooms: Any"}
-              </option>
-              <option value="2">2+ {t.detail.bedrooms}</option>
-              <option value="3">3+ {t.detail.bedrooms}</option>
-              <option value="4">4+ {t.detail.bedrooms}</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(false)}
-              className="bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold px-5 py-2 rounded-[2px] cursor-pointer transition-colors"
-            >
-              {locale === "es" ? "Aplicar filtros" : "Apply filters"}
-            </button>
           </div>
         </div>
       </section>
@@ -205,7 +269,7 @@ export function CatalogView({ category }: CatalogViewProps) {
                   key={chip.label}
                   type="button"
                   onClick={chip.clear}
-                  className="inline-flex items-center gap-1.5 bg-cream border border-champagne text-emerald-deep text-xs font-medium px-3 py-1.5 rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 bg-cream border border-champagne text-emerald-deep text-xs font-medium px-3 py-1.5 rounded-[2px] cursor-pointer hover:bg-warm-border/50 transition-colors"
                 >
                   {chip.label}
                   <X className="w-3 h-3" />
@@ -225,13 +289,9 @@ export function CatalogView({ category }: CatalogViewProps) {
         {filtered.length === 0 ? (
           <div className="bg-white border border-warm-border p-12 text-center flex flex-col items-center gap-4">
             <p className="text-stone-muted">{t.catalog.noResults}</p>
-            <button
-              type="button"
-              onClick={clearAll}
-              className="bg-emerald-brand text-white text-sm font-semibold px-5 py-2.5 rounded-[2px] cursor-pointer"
-            >
+            <Button type="button" onClick={clearAll}>
               {t.catalog.clearFilters}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">

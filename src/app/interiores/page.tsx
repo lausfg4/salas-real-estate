@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Reveal } from "@/components/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStore } from "@/context/StoreContext";
 
 export default function InterioresPage() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
+  const { addLead } = useStore();
   const [contact, setContact] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -45,7 +48,25 @@ export default function InterioresPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (contact.trim()) setSubmitted(true);
+                const value = contact.trim();
+                if (!value) return;
+                addLead({
+                  type: "interiores",
+                  name: value,
+                  contact: value,
+                  message: "Registro en lista de espera — Salas Interiores.",
+                  propertyTitle: "Salas Interiores",
+                });
+                setSubmitted(true);
+                toast.success(
+                  locale === "es" ? "¡Te anotamos en la lista!" : "You're on the waitlist!",
+                  {
+                    description:
+                      locale === "es"
+                        ? "Te avisaremos apenas abramos Salas Interiores."
+                        : "We'll notify you as soon as Salas Interiors launches.",
+                  }
+                );
               }}
               className="flex flex-col sm:flex-row gap-3 max-w-lg"
             >

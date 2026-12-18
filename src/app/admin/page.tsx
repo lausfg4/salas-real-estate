@@ -3,16 +3,45 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2, PlusCircle, ShieldCheck, Search, Upload, X } from "lucide-react";
+import { Trash2, PlusCircle, ShieldCheck, Search, Upload, X, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 import { useStore, AuditAction, AuditEntity } from "@/context/StoreContext";
 import { Property } from "@/data/properties";
 import { uploadPropertyImage } from "@/lib/storage";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function AdminPage() {
   const { user, logout, properties, addProperty, deleteProperty, leads, auditLogs } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState<"publish" | "catalog" | "leads" | "audit">("publish");
-  const [publishedMsg, setPublishedMsg] = useState("");
 
   // Audit filter state
   const [auditSearch, setAuditSearch] = useState("");
@@ -53,6 +82,9 @@ export default function AdminPage() {
       const url = await uploadPropertyImage(file);
       setUploadedImages((prev) => [...prev, url]);
     }
+    toast.success(
+      files.length === 1 ? "Imagen agregada" : `${files.length} imágenes agregadas`
+    );
     e.target.value = "";
   }
 
@@ -72,7 +104,7 @@ export default function AdminPage() {
         </p>
         <Link
           href="/login"
-          className="bg-emerald-brand text-white text-sm font-semibold px-6 py-3 rounded-[2px]"
+          className="bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold px-6 py-3 rounded-[2px] transition-colors"
         >
           Iniciar sesión como Admin
         </Link>
@@ -137,8 +169,20 @@ export default function AdminPage() {
     setTitle("");
     setSummary("");
     setUploadedImages([]);
-    setPublishedMsg(`“${newProp.titleEs}” se publicó correctamente y ya aparece en el catálogo.`);
+    toast.success("Publicación creada", {
+      description: `“${newProp.titleEs}” ya aparece en el catálogo.`,
+    });
   }
+
+  function handleDeleteProperty(slug: string, propTitle: string) {
+    deleteProperty(slug);
+    toast("Publicación eliminada", {
+      description: `Se eliminó “${propTitle}” del catálogo.`,
+    });
+  }
+
+  const inputClass =
+    "bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] text-charcoal focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15 transition-colors";
 
   return (
     <div>
@@ -167,399 +211,492 @@ export default function AdminPage() {
         </div>
       </section>
 
-      {/* Tabs */}
-      <div className="bg-white border-b border-warm-border">
-        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex items-center gap-8">
-          {[
-            { id: "publish", label: "Publicar proyecto o propiedad" },
-            { id: "catalog", label: `Catálogo actual (${properties.length})` },
-            { id: "leads", label: `Solicitudes / Leads (${leads.length})` },
-            { id: "audit", label: `Auditoría (${auditLogs.length})` },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as typeof tab)}
-              className={`py-4 text-sm font-semibold border-b-2 cursor-pointer transition-colors ${
-                tab === item.id
-                  ? "border-champagne text-emerald-deep"
-                  : "border-transparent text-stone-muted hover:text-emerald-deep"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+      {/* Tabs Navigation & Content */}
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as typeof tab)}
+        className="w-full"
+      >
+        <div className="bg-white border-b border-warm-border">
+          <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20">
+            <TabsList className="border-b-0">
+              <TabsTrigger value="publish">Publicar proyecto o propiedad</TabsTrigger>
+              <TabsTrigger value="catalog">Catálogo actual ({properties.length})</TabsTrigger>
+              <TabsTrigger value="leads">Solicitudes / Leads ({leads.length})</TabsTrigger>
+              <TabsTrigger value="audit">Auditoría ({auditLogs.length})</TabsTrigger>
+            </TabsList>
+          </div>
         </div>
-      </div>
 
-      {/* Tab Content */}
-      <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-12">
-        {tab === "publish" && (
-          <form
-            onSubmit={handlePublish}
-            className="max-w-3xl bg-white border border-warm-border p-8 md:p-10 flex flex-col gap-6"
-          >
-            <div className="flex items-center gap-2.5">
-              <PlusCircle className="w-5 h-5 text-emerald-brand" />
-              <h2 className="font-serif font-bold text-2xl text-emerald-deep">
-                Nueva publicación
-              </h2>
-            </div>
-
-            {publishedMsg && (
-              <div className="bg-cream border border-champagne p-4 text-sm text-emerald-deep">
-                {publishedMsg}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">
-                  Nombre del proyecto o propiedad
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ej. Residencial Palma Real"
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Categoría</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as "proyecto" | "segunda")}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-                >
-                  <option value="proyecto">Proyecto nuevo</option>
-                  <option value="segunda">Propiedad de segunda mano</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Operación</label>
-                <select
-                  value={operation}
-                  onChange={(e) => setOperation(e.target.value as "compra" | "alquiler")}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-                >
-                  <option value="compra">Venta</option>
-                  <option value="alquiler">Alquiler</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Zona</label>
-                <input
-                  required
-                  value={zone}
-                  onChange={(e) => setZone(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Precio (USD)</label>
-                <input
-                  required
-                  type="number"
-                  value={priceNum}
-                  onChange={(e) => setPriceNum(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Recámaras</label>
-                <input
-                  value={bedrooms}
-                  onChange={(e) => setBedrooms(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3 py-2 text-sm rounded-[2px]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Baños</label>
-                <input
-                  value={bathrooms}
-                  onChange={(e) => setBathrooms(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3 py-2 text-sm rounded-[2px]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Área</label>
-                <input
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3 py-2 text-sm rounded-[2px]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-semibold text-emerald-deep">Entrega</label>
-                <input
-                  value={delivery}
-                  onChange={(e) => setDelivery(e.target.value)}
-                  className="bg-ivory border border-warm-border px-3 py-2 text-sm rounded-[2px]"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-emerald-deep">Mantenimiento</label>
-              <input
-                value={maintenance}
-                onChange={(e) => setMaintenance(e.target.value)}
-                className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] max-w-xs"
-              />
-            </div>
-
-            {/* Multi-image uploader */}
-            <div className="flex flex-col gap-2.5">
-              <label className="text-xs font-semibold text-emerald-deep">
-                Fotografías de la propiedad (la primera será la portada)
-              </label>
-              <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-champagne bg-ivory hover:bg-cream/60 px-6 py-7 rounded-[2px] cursor-pointer transition-colors">
-                <Upload className="w-5 h-5 text-emerald-brand" />
-                <span className="text-sm font-medium text-emerald-deep">
-                  Haz clic para subir una o varias imágenes
-                </span>
-                <span className="text-xs text-stone-muted">JPG, PNG o WebP</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </label>
-
-              {uploadedImages.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                  {uploadedImages.map((src, idx) => (
-                    <div
-                      key={idx}
-                      className="relative aspect-[4/3] bg-emerald-deep rounded-[2px] overflow-hidden border border-warm-border"
-                    >
-                      <img src={src} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
-                      {idx === 0 && (
-                        <span className="absolute bottom-1.5 left-1.5 bg-champagne text-emerald-deep text-[10px] font-semibold px-2 py-0.5">
-                          Portada
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeImage(idx)}
-                        aria-label="Quitar imagen"
-                        className="absolute top-1.5 right-1.5 p-1 bg-ivory/90 hover:bg-ivory text-emerald-deep rounded-[2px] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-emerald-deep">Descripción</label>
-              <textarea
-                rows={3}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="Describe los puntos fuertes, vistas y amenidades..."
-                className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold px-7 py-3.5 rounded-[2px] self-start cursor-pointer transition-colors"
+        <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-12">
+          {/* Publish Tab */}
+          <TabsContent value="publish">
+            <form
+              onSubmit={handlePublish}
+              className="max-w-3xl bg-white border border-warm-border rounded-[2px] p-8 md:p-10 flex flex-col gap-6"
             >
-              Publicar ahora
-            </button>
-          </form>
-        )}
+              <div className="flex items-center gap-2.5">
+                <PlusCircle className="w-5 h-5 text-emerald-brand" />
+                <h2 className="font-serif font-bold text-2xl text-emerald-deep">
+                  Nueva publicación
+                </h2>
+              </div>
 
-        {tab === "catalog" && (
-          <div className="bg-white border border-warm-border divide-y divide-warm-border">
-            {properties.map((p) => (
-              <div
-                key={p.slug}
-                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-4">
-                  <img
-                    src={p.image}
-                    alt={p.titleEs}
-                    className="w-20 h-14 object-cover rounded-[2px] bg-emerald-deep"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">
+                    Nombre del proyecto o propiedad
+                  </label>
+                  <input
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ej. Residencial Palma Real"
+                    className={inputClass}
                   />
-                  <div>
-                    <p className="font-serif font-semibold text-lg text-emerald-deep">{p.titleEs}</p>
-                    <p className="text-xs text-stone-muted">
-                      {p.category === "proyecto" ? "Proyecto nuevo" : "Segunda mano"} — {p.zone} —{" "}
-                      {p.priceLabel}
-                    </p>
-                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Link
-                    href={`/propiedades/${p.slug}`}
-                    className="text-xs font-semibold text-emerald-brand hover:underline"
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Categoría</label>
+                  <Select
+                    value={category}
+                    onValueChange={(value) => setCategory(value as "proyecto" | "segunda")}
                   >
-                    Ver ficha
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => deleteProperty(p.slug)}
-                    className="p-2 text-stone-muted hover:text-red-700 cursor-pointer"
-                    aria-label="Eliminar publicación"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="proyecto">Proyecto nuevo</SelectItem>
+                      <SelectItem value="segunda">Propiedad de segunda mano</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
 
-        {tab === "leads" && (
-          <div className="bg-white border border-warm-border divide-y divide-warm-border">
-            {leads.map((l) => (
-              <div key={l.id} className="p-6 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-emerald-deep text-sm">
-                    {l.name} — {l.contact}
-                  </span>
-                  <span className="text-xs text-stone-muted">{l.createdAt}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Operación</label>
+                  <Select
+                    value={operation}
+                    onValueChange={(value) => setOperation(value as "compra" | "alquiler")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="compra">Venta</SelectItem>
+                      <SelectItem value="alquiler">Alquiler</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                {l.propertyTitle && (
-                  <span className="text-xs font-medium text-champagne">{l.propertyTitle}</span>
-                )}
-                <p className="text-sm text-stone-muted">{l.message}</p>
-              </div>
-            ))}
-          </div>
-        )}
 
-        {tab === "audit" && (
-          <div className="flex flex-col gap-6">
-            {/* Audit Filter Bar */}
-            <div className="bg-white border border-warm-border p-4 flex flex-col md:flex-row md:items-center gap-3">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-stone-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Zona</label>
+                  <input
+                    required
+                    value={zone}
+                    onChange={(e) => setZone(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Precio (USD)</label>
+                  <input
+                    required
+                    type="number"
+                    value={priceNum}
+                    onChange={(e) => setPriceNum(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Recámaras</label>
+                  <input
+                    value={bedrooms}
+                    onChange={(e) => setBedrooms(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Baños</label>
+                  <input
+                    value={bathrooms}
+                    onChange={(e) => setBathrooms(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Área</label>
+                  <input
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Entrega</label>
+                  <input
+                    value={delivery}
+                    onChange={(e) => setDelivery(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-emerald-deep">Mantenimiento</label>
                 <input
-                  type="text"
-                  value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
-                  placeholder="Buscar por acción, propiedad o usuario..."
-                  className="w-full bg-ivory border border-warm-border pl-9 pr-3.5 py-2 text-sm rounded-[2px] focus:outline-none focus:border-emerald-brand"
+                  value={maintenance}
+                  onChange={(e) => setMaintenance(e.target.value)}
+                  className={`${inputClass} max-w-xs`}
                 />
               </div>
 
-              <select
-                value={auditActionFilter}
-                onChange={(e) => setAuditActionFilter(e.target.value as "all" | AuditAction)}
-                className="bg-ivory border border-warm-border px-3.5 py-2 text-sm rounded-[2px] cursor-pointer"
-              >
-                <option value="all">Acción: Todas</option>
-                <option value="publicar">Publicación</option>
-                <option value="eliminar">Eliminación</option>
-                <option value="sesion">Sesión</option>
-                <option value="solicitud">Solicitud</option>
-              </select>
+              {/* Multi-image uploader */}
+              <div className="flex flex-col gap-2.5">
+                <label className="text-xs font-semibold text-emerald-deep">
+                  Fotografías de la propiedad (la primera será la portada)
+                </label>
+                <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-champagne bg-ivory hover:bg-cream/60 px-6 py-7 rounded-[2px] cursor-pointer transition-colors">
+                  <Upload className="w-5 h-5 text-emerald-brand" />
+                  <span className="text-sm font-medium text-emerald-deep">
+                    Haz clic para subir una o varias imágenes
+                  </span>
+                  <span className="text-xs text-stone-muted">JPG, PNG o WebP</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
 
-              <select
-                value={auditEntityFilter}
-                onChange={(e) => setAuditEntityFilter(e.target.value as "all" | AuditEntity)}
-                className="bg-ivory border border-warm-border px-3.5 py-2 text-sm rounded-[2px] cursor-pointer"
-              >
-                <option value="all">Módulo: Todos</option>
-                <option value="Proyecto">Proyecto</option>
-                <option value="Propiedad">Propiedad</option>
-                <option value="Lead">Lead</option>
-                <option value="Sistema">Sistema</option>
-              </select>
-
-              {(auditSearch || auditActionFilter !== "all" || auditEntityFilter !== "all") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuditSearch("");
-                    setAuditActionFilter("all");
-                    setAuditEntityFilter("all");
-                  }}
-                  className="text-xs font-semibold text-emerald-brand hover:underline px-2 cursor-pointer"
-                >
-                  Limpiar filtros
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-xs font-semibold text-emerald-deep">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-brand" />
-                Mostrando {filteredAudit.length}{" "}
-                {filteredAudit.length === 1 ? "registro" : "registros"} de auditoría
-              </span>
-            </div>
-
-            {/* Audit Log List */}
-            <div className="bg-white border border-warm-border divide-y divide-warm-border">
-              {filteredAudit.length === 0 ? (
-                <div className="p-8 text-center text-sm text-stone-muted">
-                  No hay registros de auditoría que coincidan con los filtros seleccionados.
-                </div>
-              ) : (
-                filteredAudit.map((entry) => {
-                  const badgeStyle =
-                    entry.action === "publicar"
-                      ? "bg-emerald-brand/10 text-emerald-deep border-emerald-brand/30"
-                      : entry.action === "eliminar"
-                      ? "bg-red-50 text-red-800 border-red-200"
-                      : entry.action === "solicitud"
-                      ? "bg-champagne/20 text-emerald-deep border-champagne"
-                      : "bg-cream text-stone-muted border-warm-border";
-
-                  const actionLabel =
-                    entry.action === "publicar"
-                      ? "Publicación"
-                      : entry.action === "eliminar"
-                      ? "Eliminación"
-                      : entry.action === "solicitud"
-                      ? "Solicitud"
-                      : "Sesión";
-
-                  return (
-                    <div
-                      key={entry.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`text-[11px] font-semibold px-2.5 py-0.5 border rounded-[2px] ${badgeStyle}`}
-                          >
-                            {actionLabel}
+                {uploadedImages.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    {uploadedImages.map((src, idx) => (
+                      <div
+                        key={idx}
+                        className="relative aspect-[4/3] bg-emerald-deep rounded-[2px] overflow-hidden border border-warm-border"
+                      >
+                        <img
+                          src={src}
+                          alt={`Foto ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {idx === 0 && (
+                          <span className="absolute bottom-1.5 left-1.5 bg-champagne text-emerald-deep text-[10px] font-semibold px-2 py-0.5 rounded-[2px]">
+                            Portada
                           </span>
-                          <span className="text-xs font-medium text-champagne">{entry.entity}</span>
-                          <span className="text-xs text-stone-muted">por {entry.actor}</span>
-                        </div>
-                        <p className="text-sm text-charcoal">{entry.detail}</p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(idx)}
+                          aria-label="Quitar imagen"
+                          className="absolute top-1.5 right-1.5 p-1 bg-ivory/90 hover:bg-ivory text-emerald-deep rounded-[2px] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      <span className="text-xs text-stone-muted shrink-0">{entry.timestamp}</span>
-                    </div>
-                  );
-                })
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-emerald-deep">Descripción</label>
+                <textarea
+                  rows={3}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  placeholder="Describe los puntos fuertes, vistas y amenidades..."
+                  className={inputClass}
+                />
+              </div>
+
+              <Button type="submit" size="lg" className="self-start">
+                Publicar ahora
+              </Button>
+            </form>
+          </TabsContent>
+
+          {/* Catalog Tab */}
+          <TabsContent value="catalog">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Propiedad</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Zona</TableHead>
+                  <TableHead>Precio</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {properties.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-stone-muted py-10">
+                      Aún no hay publicaciones en el catálogo.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  properties.map((p) => (
+                    <TableRow key={p.slug}>
+                      <TableCell>
+                        <div className="flex items-center gap-3.5">
+                          <img
+                            src={p.image}
+                            alt={p.titleEs}
+                            className="w-16 h-12 object-cover rounded-[2px] bg-emerald-deep shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-serif font-semibold text-base text-emerald-deep truncate">
+                              {p.titleEs}
+                            </p>
+                            <p className="text-xs text-stone-muted">
+                              {p.bedrooms} rec · {p.bathrooms} baños · {p.area}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={p.category === "proyecto" ? "default" : "champagne"}>
+                          {p.category === "proyecto" ? "Proyecto" : "Segunda mano"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-stone-muted whitespace-nowrap">{p.zone}</TableCell>
+                      <TableCell className="font-semibold text-emerald-deep whitespace-nowrap">
+                        {p.priceLabel}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            href={`/propiedades/${p.slug}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-brand hover:underline px-2 py-1"
+                          >
+                            Ver ficha
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <button
+                                type="button"
+                                className="p-2 text-stone-muted hover:text-red-700 hover:bg-red-50 rounded-[2px] cursor-pointer transition-colors"
+                                aria-label={`Eliminar ${p.titleEs}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>¿Eliminar esta publicación?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Se eliminará <strong className="text-charcoal">{p.titleEs}</strong>{" "}
+                                  del catálogo público. Esta acción quedará registrada en la auditoría.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteProperty(p.slug, p.titleEs)}
+                                >
+                                  Sí, eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          {/* Leads Tab */}
+          <TabsContent value="leads">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Cliente / Contacto</TableHead>
+                  <TableHead>Propiedad</TableHead>
+                  <TableHead>Mensaje</TableHead>
+                  <TableHead className="text-right">Fecha</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {leads.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-stone-muted py-10">
+                      Todavía no hay solicitudes recibidas.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  leads.map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="whitespace-nowrap">
+                        <p className="font-semibold text-emerald-deep text-sm">{l.name}</p>
+                        <p className="text-xs text-stone-muted">{l.contact}</p>
+                      </TableCell>
+                      <TableCell>
+                        {l.propertyTitle ? (
+                          <Badge variant="champagne">{l.propertyTitle}</Badge>
+                        ) : (
+                          <span className="text-xs text-stone-muted">Consulta general</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm text-stone-muted max-w-md">{l.message}</TableCell>
+                      <TableCell className="text-right text-xs text-stone-muted whitespace-nowrap">
+                        {l.createdAt}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          {/* Audit Tab */}
+          <TabsContent value="audit">
+            <div className="flex flex-col gap-6">
+              {/* Audit Filter Bar */}
+              <div className="bg-white border border-warm-border rounded-[2px] p-4 flex flex-col md:flex-row md:items-center gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-stone-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={auditSearch}
+                    onChange={(e) => setAuditSearch(e.target.value)}
+                    placeholder="Buscar por acción, propiedad o usuario..."
+                    className="w-full h-10 bg-ivory border border-warm-border pl-9 pr-3.5 text-sm rounded-[2px] focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15"
+                  />
+                </div>
+
+                <Select
+                  value={auditActionFilter}
+                  onValueChange={(value) => setAuditActionFilter(value as "all" | AuditAction)}
+                >
+                  <SelectTrigger className="w-full md:w-[175px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Acción: Todas</SelectItem>
+                    <SelectItem value="publicar">Publicación</SelectItem>
+                    <SelectItem value="eliminar">Eliminación</SelectItem>
+                    <SelectItem value="sesion">Sesión</SelectItem>
+                    <SelectItem value="solicitud">Solicitud</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={auditEntityFilter}
+                  onValueChange={(value) => setAuditEntityFilter(value as "all" | AuditEntity)}
+                >
+                  <SelectTrigger className="w-full md:w-[175px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Módulo: Todos</SelectItem>
+                    <SelectItem value="Proyecto">Proyecto</SelectItem>
+                    <SelectItem value="Propiedad">Propiedad</SelectItem>
+                    <SelectItem value="Lead">Lead</SelectItem>
+                    <SelectItem value="Sistema">Sistema</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {(auditSearch || auditActionFilter !== "all" || auditEntityFilter !== "all") && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setAuditSearch("");
+                      setAuditActionFilter("all");
+                      setAuditEntityFilter("all");
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs font-semibold text-emerald-deep">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-brand" />
+                  Mostrando {filteredAudit.length}{" "}
+                  {filteredAudit.length === 1 ? "registro" : "registros"} de auditoría
+                </span>
+              </div>
+
+              {/* Audit Log Table */}
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Acción</TableHead>
+                    <TableHead>Módulo</TableHead>
+                    <TableHead>Detalle</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead className="text-right">Fecha</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredAudit.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="p-8 text-center text-sm text-stone-muted">
+                        No hay registros de auditoría que coincidan con los filtros seleccionados.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredAudit.map((entry) => {
+                      const badgeVariant =
+                        entry.action === "publicar"
+                          ? "default"
+                          : entry.action === "eliminar"
+                          ? "destructive"
+                          : entry.action === "solicitud"
+                          ? "champagne"
+                          : "secondary";
+
+                      const actionLabel =
+                        entry.action === "publicar"
+                          ? "Publicación"
+                          : entry.action === "eliminar"
+                          ? "Eliminación"
+                          : entry.action === "solicitud"
+                          ? "Solicitud"
+                          : "Sesión";
+
+                      return (
+                        <TableRow key={entry.id}>
+                          <TableCell>
+                            <Badge variant={badgeVariant}>{actionLabel}</Badge>
+                          </TableCell>
+                          <TableCell className="text-xs font-medium text-champagne whitespace-nowrap">
+                            {entry.entity}
+                          </TableCell>
+                          <TableCell className="text-sm text-charcoal">{entry.detail}</TableCell>
+                          <TableCell className="text-xs text-stone-muted whitespace-nowrap">
+                            {entry.actor}
+                          </TableCell>
+                          <TableCell className="text-right text-xs text-stone-muted whitespace-nowrap">
+                            {entry.timestamp}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
             </div>
-          </div>
-        )}
-      </section>
+          </TabsContent>
+        </section>
+      </Tabs>
     </div>
   );
 }

@@ -79,6 +79,41 @@ function nowLabel() {
   });
 }
 
+function formatDateLabel(value: unknown) {
+  if (!value) return nowLabel();
+  const d = new Date(String(value));
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString("es-PA", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function mapDbLead(row: Record<string, unknown>): Lead {
+  return {
+    id: String(row.id),
+    type: (row.type as Lead["type"]) || "visita",
+    name: String(row.name || ""),
+    contact: String(row.contact || ""),
+    message: String(row.message || ""),
+    propertyTitle: row.property_title ? String(row.property_title) : undefined,
+    createdAt: formatDateLabel(row.created_at),
+  };
+}
+
+function mapDbAudit(row: Record<string, unknown>): AuditEntry {
+  return {
+    id: String(row.id),
+    action: (row.action as AuditAction) || "sesion",
+    entity: (row.entity as AuditEntity) || "Sistema",
+    detail: String(row.detail || ""),
+    actor: String(row.actor_name || "Sistema"),
+    timestamp: formatDateLabel(row.created_at),
+  };
+}
+
 function mapDbProperty(row: Record<string, unknown>): Property {
   return {
     slug: String(row.slug),
@@ -120,6 +155,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
 
+  async function loadAdminData() {
+    try {
+      const [{ data: leadsData }, { data: auditData }] = await Promise.all([
+        supabase
+          .from("leads")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("audit_logs")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
+      if (Array.isArray(leadsData)) {
+        setLeads(leadsData.map((r) => mapDbLead(r as Record<string, unknown>)));
+      }
+      if (Array.isArray(auditData)) {
+        setAuditLogs(auditData.map((r) => mapDbAudit(r as Record<string, unknown>)));
+      }
+    } catch {
+      // ignore network fallback
+    }
+  }
+
   // Hydrate live from Backend API (/api/properties) + Supabase Auth
   useEffect(() => {
     async function loadInitialData() {
@@ -152,18 +211,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           });
 
           if (role === "admin") {
-            const [resLeads, resAudit] = await Promise.all([
-              fetch("/api/leads"),
-              fetch("/api/audit"),
-            ]);
-            if (resLeads.ok) {
-              const lj = await resLeads.json();
-              if (Array.isArray(lj.data)) setLeads(lj.data);
-            }
-            if (resAudit.ok) {
-              const aj = await resAudit.json();
-              if (Array.isArray(aj.data)) setAuditLogs(aj.data);
-            }
+            await loadAdminData();
           }
         } else {
           setUser(null);
@@ -211,6 +259,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   function login(u: User) {
     setUser(u);
     localStorage.setItem("salas_user", JSON.stringify(u));
+    if (u.role === "admin") {
+      loadAdminData();
+    }
     pushAudit(
       "sesion",
       "Sistema",

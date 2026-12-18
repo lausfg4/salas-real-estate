@@ -3,9 +3,13 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { toast } from "sonner";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 export default function PropertyDetailPage({
   params,
@@ -16,6 +20,10 @@ export default function PropertyDetailPage({
   const { locale, t } = useLanguage();
   const { properties, recordView, addLead } = useStore();
   const [sent, setSent] = useState(false);
+  const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
+  const [message, setMessage] = useState("");
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const property = properties.find((p) => p.slug === slug);
 
@@ -23,6 +31,34 @@ export default function PropertyDetailPage({
     if (slug) recordView(slug);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+
+  useEffect(() => {
+    if (property && !message) {
+      const title = locale === "es" ? property.titleEs : property.titleEn;
+      setMessage(
+        locale === "es"
+          ? `Me interesa agendar una visita para ${title}.`
+          : `I'd like to schedule a visit for ${title}.`
+      );
+    }
+  }, [property, locale, message]);
+
+  if (properties.length === 0) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-14 flex flex-col gap-8 animate-pulse">
+        <div className="h-4 w-32 bg-cream rounded-[2px]" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 aspect-[16/10] bg-cream rounded-[2px]" />
+          <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
+            <div className="aspect-[16/10] lg:aspect-auto lg:h-full bg-cream rounded-[2px]" />
+            <div className="aspect-[16/10] lg:aspect-auto lg:h-full bg-cream rounded-[2px]" />
+          </div>
+        </div>
+        <div className="h-10 w-2/3 bg-cream rounded-[2px]" />
+        <div className="h-6 w-48 bg-cream rounded-[2px]" />
+      </div>
+    );
+  }
 
   if (!property) return notFound();
 
@@ -33,8 +69,49 @@ export default function PropertyDetailPage({
   const amenities = locale === "es" ? property.amenitiesEs : property.amenitiesEn;
   const mapNote = locale === "es" ? property.mapNoteEs : property.mapNoteEn;
 
+  const images =
+    property.gallery && property.gallery.length > 0
+      ? property.gallery
+      : [property.image];
+
   const backHref = property.category === "proyecto" ? "/proyectos" : "/propiedades";
-  const waText = encodeURIComponent(`Hola Nilka, me interesa la propiedad: ${title} (${property.zone})`);
+  const waText = encodeURIComponent(
+    `Hola Nilka, me interesa la propiedad: ${title} (${property.zone})`
+  );
+
+  function showPrev() {
+    if (lightboxIndex === null) return;
+    setLightboxIndex((lightboxIndex - 1 + images.length) % images.length);
+  }
+
+  function showNext() {
+    if (lightboxIndex === null) return;
+    setLightboxIndex((lightboxIndex + 1) % images.length);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    addLead({
+      type: "visita",
+      name: name.trim(),
+      contact: contact.trim(),
+      message: message.trim() || `Solicitud de visita para ${title}.`,
+      propertyTitle: title,
+    });
+    setSent(true);
+    toast.success(
+      locale === "es" ? "Visita solicitada" : "Visit requested",
+      {
+        description:
+          locale === "es"
+            ? "Nilka recibirá tu mensaje y te contactará pronto."
+            : "Nilka received your message and will contact you shortly.",
+      }
+    );
+  }
+
+  const inputClass =
+    "bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] text-charcoal focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15 transition-colors";
 
   return (
     <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-10 md:py-14 flex flex-col gap-10">
@@ -46,37 +123,99 @@ export default function PropertyDetailPage({
         {t.detail.back}
       </Link>
 
-      {/* Asymmetric Photo Gallery */}
+      {/* Asymmetric Photo Gallery (click to zoom) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 aspect-[16/10] bg-emerald-deep overflow-hidden rounded-[2px]">
-          <img src={property.gallery[0]} alt={title} className="w-full h-full object-cover" />
-        </div>
+        <button
+          type="button"
+          onClick={() => setLightboxIndex(0)}
+          className="group relative lg:col-span-8 aspect-[16/10] bg-emerald-deep overflow-hidden rounded-[2px] cursor-pointer text-left"
+        >
+          <img
+            src={images[0]}
+            alt={title}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          />
+          <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 bg-ivory/90 text-emerald-deep text-xs font-semibold px-3 py-1.5 rounded-[2px] opacity-90 group-hover:opacity-100 transition-opacity">
+            <Expand className="w-3.5 h-3.5" />
+            {images.length} {images.length === 1 ? "foto" : "fotos"}
+          </span>
+        </button>
         <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
-          <div className="aspect-[16/10] lg:aspect-auto lg:h-full bg-emerald-deep overflow-hidden rounded-[2px]">
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(images[1] ? 1 : 0)}
+            className="group relative aspect-[16/10] lg:aspect-auto lg:h-full bg-emerald-deep overflow-hidden rounded-[2px] cursor-pointer"
+          >
             <img
-              src={property.gallery[1] || property.image}
+              src={images[1] || property.image}
               alt={title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
-          </div>
-          <div className="aspect-[16/10] lg:aspect-auto lg:h-full bg-emerald-deep overflow-hidden rounded-[2px]">
+          </button>
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(images[2] ? 2 : 0)}
+            className="group relative aspect-[16/10] lg:aspect-auto lg:h-full bg-emerald-deep overflow-hidden rounded-[2px] cursor-pointer"
+          >
             <img
-              src={property.gallery[2] || property.image}
+              src={images[2] || property.image}
               alt={title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
-          </div>
+          </button>
         </div>
       </div>
+
+      {/* Lightbox Dialog */}
+      <Dialog
+        open={lightboxIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+      >
+        <DialogContent>
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          {lightboxIndex !== null && (
+            <div className="relative flex items-center justify-center bg-emerald-deep">
+              <img
+                src={images[lightboxIndex]}
+                alt={`${title} — ${lightboxIndex + 1}`}
+                className="max-h-[78vh] w-auto max-w-full object-contain rounded-[2px]"
+              />
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={showPrev}
+                    aria-label="Imagen anterior"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-ivory/90 hover:bg-ivory text-emerald-deep rounded-[2px] cursor-pointer transition-colors"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={showNext}
+                    aria-label="Imagen siguiente"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-ivory/90 hover:bg-ivory text-emerald-deep rounded-[2px] cursor-pointer transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-emerald-deep/85 text-ivory text-xs font-medium px-3 py-1 rounded-[2px]">
+                {lightboxIndex + 1} / {images.length}
+              </span>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Main Content + Sticky Advisory Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
         <div className="lg:col-span-8 flex flex-col gap-9">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <span className="bg-cream border border-champagne text-emerald-deep text-xs font-semibold px-3 py-1">
-                {status}
-              </span>
+              <Badge variant="champagne">{status}</Badge>
               <span className="text-sm font-medium text-champagne">{property.zone}, Panamá</span>
             </div>
             <h1 className="font-serif font-bold text-3xl md:text-5xl text-emerald-deep">{title}</h1>
@@ -141,7 +280,7 @@ export default function PropertyDetailPage({
             <h2 className="font-serif font-semibold text-2xl text-emerald-deep">
               {t.detail.locationTitle}
             </h2>
-            <div className="bg-cream border border-warm-border p-7 flex flex-col justify-between gap-4 min-h-[180px]">
+            <div className="bg-cream border border-warm-border rounded-[2px] p-7 flex flex-col justify-between gap-4 min-h-[180px]">
               <p className="text-sm font-semibold text-emerald-deep">
                 {property.zone}, Ciudad de Panamá
               </p>
@@ -165,23 +304,19 @@ export default function PropertyDetailPage({
           </div>
 
           {sent ? (
-            <div className="bg-cream border border-champagne p-4 text-sm text-emerald-deep">
+            <div className="bg-cream border border-champagne p-4 text-sm text-emerald-deep rounded-[2px]">
               {t.detail.sentMessage}
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSent(true);
-              }}
-              className="flex flex-col gap-4"
-            >
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-emerald-deep">{t.detail.formName}</label>
                 <input
                   required
                   type="text"
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] focus:outline-none focus:border-emerald-brand"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={inputClass}
                 />
               </div>
               <div className="flex flex-col gap-1">
@@ -191,8 +326,10 @@ export default function PropertyDetailPage({
                 <input
                   required
                   type="text"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
                   placeholder="+507 6000-0000"
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] focus:outline-none focus:border-emerald-brand"
+                  className={inputClass}
                 />
               </div>
               <div className="flex flex-col gap-1">
@@ -201,16 +338,14 @@ export default function PropertyDetailPage({
                 </label>
                 <textarea
                   rows={3}
-                  defaultValue={`Me interesa agendar una visita para ${title}.`}
-                  className="bg-ivory border border-warm-border px-3.5 py-2.5 text-sm rounded-[2px] focus:outline-none focus:border-emerald-brand"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  className={inputClass}
                 />
               </div>
-              <button
-                type="submit"
-                className="w-full bg-emerald-brand hover:bg-emerald-deep text-white text-sm font-semibold py-3 rounded-[2px] cursor-pointer transition-colors"
-              >
+              <Button type="submit" size="lg" className="w-full">
                 {t.detail.scheduleVisit}
-              </button>
+              </Button>
             </form>
           )}
 

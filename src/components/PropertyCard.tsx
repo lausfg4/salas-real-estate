@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import { toast } from "sonner";
 import { Property } from "@/data/properties";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
@@ -29,7 +30,18 @@ export function PropertyCard({ property }: { property: Property }) {
         </span>
         <button
           type="button"
-          onClick={() => toggleFavorite(property.slug)}
+          onClick={() => {
+            toggleFavorite(property.slug);
+            if (isFav) {
+              toast(locale === "es" ? "Quitada de guardadas" : "Removed from saved", {
+                description: title,
+              });
+            } else {
+              toast.success(locale === "es" ? "Propiedad guardada" : "Property saved", {
+                description: title,
+              });
+            }
+          }}
           aria-label={isFav ? "Quitar de guardadas" : "Guardar propiedad"}
           className="absolute top-3.5 right-3.5 p-2 bg-ivory/90 hover:bg-ivory text-emerald-deep rounded-[2px] cursor-pointer transition-colors"
         >
