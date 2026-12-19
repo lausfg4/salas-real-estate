@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2, PlusCircle, ShieldCheck, Search, Upload, X, ExternalLink } from "lucide-react";
+import { Trash2, PlusCircle, ShieldCheck, Search, Upload, X, ExternalLink, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useStore, AuditAction, AuditEntity } from "@/context/StoreContext";
 import { Property } from "@/data/properties";
@@ -11,6 +11,7 @@ import { uploadPropertyImage } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -39,9 +40,22 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function AdminPage() {
-  const { user, logout, properties, addProperty, deleteProperty, leads, auditLogs } = useStore();
+  const { user, logout, properties, addProperty, updateProperty, deleteProperty, leads, auditLogs } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState<"publish" | "catalog" | "leads" | "audit">("publish");
+  const [editingProp, setEditingProp] = useState<Property | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editZone, setEditZone] = useState("");
+  const [editPriceNum, setEditPriceNum] = useState("");
+  const [editOperation, setEditOperation] = useState<"compra" | "alquiler">("compra");
+  const [editCategory, setEditCategory] = useState<"proyecto" | "segunda">("proyecto");
+  const [editStatus, setEditStatus] = useState<NonNullable<Property["listingStatus"]>>("publicada");
+  const [editBedrooms, setEditBedrooms] = useState("");
+  const [editBathrooms, setEditBathrooms] = useState("");
+  const [editArea, setEditArea] = useState("");
+  const [editMaintenance, setEditMaintenance] = useState("");
+  const [editDelivery, setEditDelivery] = useState("");
+  const [editSummary, setEditSummary] = useState("");
 
   // Audit filter state
   const [auditSearch, setAuditSearch] = useState("");
@@ -74,6 +88,57 @@ export default function AdminPage() {
   const [delivery, setDelivery] = useState("Entrega 2027");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [summary, setSummary] = useState("");
+  const [listingStatus, setListingStatus] = useState<NonNullable<Property["listingStatus"]>>("publicada");
+
+  function formatPriceLabel(num: number, cat: "proyecto" | "segunda", op: "compra" | "alquiler") {
+    if (op === "alquiler") return `$${num.toLocaleString("en-US")} / mes`;
+    if (cat === "proyecto") return `Desde $${num.toLocaleString("en-US")}`;
+    return `$${num.toLocaleString("en-US")}`;
+  }
+
+  function openEditDialog(p: Property) {
+    setEditingProp(p);
+    setEditTitle(p.titleEs);
+    setEditZone(p.zone);
+    setEditPriceNum(String(p.priceNum));
+    setEditOperation(p.operation);
+    setEditCategory(p.category);
+    setEditStatus(p.listingStatus || "publicada");
+    setEditBedrooms(String(p.bedrooms));
+    setEditBathrooms(p.bathrooms);
+    setEditArea(p.area);
+    setEditMaintenance(p.maintenance);
+    setEditDelivery(p.deliveryEs);
+    setEditSummary(p.summaryEs);
+  }
+
+  function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingProp) return;
+    const num = Number(editPriceNum) || 0;
+    updateProperty(editingProp.slug, {
+      titleEs: editTitle.trim(),
+      titleEn: editTitle.trim(),
+      zone: editZone.trim(),
+      category: editCategory,
+      operation: editOperation,
+      priceNum: num,
+      priceLabel: formatPriceLabel(num, editCategory, editOperation),
+      bedrooms: Number(editBedrooms) || 2,
+      bathrooms: editBathrooms,
+      area: editArea,
+      maintenance: editMaintenance,
+      deliveryEs: editDelivery,
+      deliveryEn: editDelivery,
+      summaryEs: editSummary.trim(),
+      summaryEn: editSummary.trim(),
+      listingStatus: editStatus,
+    });
+    toast.success("Publicación actualizada", {
+      description: `Se guardaron los cambios en “${editTitle.trim()}”.`,
+    });
+    setEditingProp(null);
+  }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -163,14 +228,19 @@ export default function AdminPage() {
         uploadedImages.length > 0
           ? uploadedImages
           : ["/images/hero-tower.jpg", "/images/penthouse.jpg", "/images/apartment.jpg"],
+      listingStatus,
     };
 
     addProperty(newProp);
     setTitle("");
     setSummary("");
     setUploadedImages([]);
-    toast.success("Publicación creada", {
-      description: `“${newProp.titleEs}” ya aparece en el catálogo.`,
+    setListingStatus("publicada");
+    toast.success(listingStatus === "borrador" ? "Guardada como borrador" : "Publicación creada", {
+      description:
+        listingStatus === "borrador"
+          ? `“${newProp.titleEs}” está oculta hasta que la publiques.`
+          : `“${newProp.titleEs}” ya aparece en el catálogo.`,
     });
   }
 
@@ -347,13 +417,36 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-emerald-deep">Mantenimiento</label>
-                <input
-                  value={maintenance}
-                  onChange={(e) => setMaintenance(e.target.value)}
-                  className={`${inputClass} max-w-xs`}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">Mantenimiento</label>
+                  <input
+                    value={maintenance}
+                    onChange={(e) => setMaintenance(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-emerald-deep">
+                    Estado inicial
+                  </label>
+                  <Select
+                    value={listingStatus}
+                    onValueChange={(value) =>
+                      setListingStatus(value as NonNullable<Property["listingStatus"]>)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="publicada">Publicada (visible)</SelectItem>
+                      <SelectItem value="borrador">Borrador (oculta para revisión)</SelectItem>
+                      <SelectItem value="reservada">Reservada</SelectItem>
+                      <SelectItem value="vendida">Vendida</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Multi-image uploader */}
@@ -431,6 +524,7 @@ export default function AdminPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Propiedad</TableHead>
                   <TableHead>Tipo</TableHead>
+                  <TableHead>Estado</TableHead>
                   <TableHead>Zona</TableHead>
                   <TableHead>Precio</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -439,7 +533,7 @@ export default function AdminPage() {
               <TableBody>
                 {properties.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-stone-muted py-10">
+                    <TableCell colSpan={6} className="text-center text-stone-muted py-10">
                       Aún no hay publicaciones en el catálogo.
                     </TableCell>
                   </TableRow>
@@ -468,12 +562,34 @@ export default function AdminPage() {
                           {p.category === "proyecto" ? "Proyecto" : "Segunda mano"}
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        <Select
+                          value={p.listingStatus || "publicada"}
+                          onValueChange={(value) => {
+                            const nextStatus = value as NonNullable<Property["listingStatus"]>;
+                            updateProperty(p.slug, { listingStatus: nextStatus });
+                            toast.success("Estado actualizado", {
+                              description: `“${p.titleEs}” ahora está como ${nextStatus}.`,
+                            });
+                          }}
+                        >
+                          <SelectTrigger className="h-8 w-[125px] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="publicada">Publicada</SelectItem>
+                            <SelectItem value="borrador">Borrador</SelectItem>
+                            <SelectItem value="reservada">Reservada</SelectItem>
+                            <SelectItem value="vendida">Vendida</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell className="text-stone-muted whitespace-nowrap">{p.zone}</TableCell>
                       <TableCell className="font-semibold text-emerald-deep whitespace-nowrap">
                         {p.priceLabel}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/propiedades/${p.slug}`}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-brand hover:underline px-2 py-1"
@@ -481,6 +597,15 @@ export default function AdminPage() {
                             Ver ficha
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog(p)}
+                            className="p-2 text-stone-muted hover:text-emerald-deep hover:bg-cream rounded-[2px] cursor-pointer transition-colors"
+                            aria-label={`Editar ${p.titleEs}`}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
 
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
@@ -588,6 +713,7 @@ export default function AdminPage() {
                   <SelectContent>
                     <SelectItem value="all">Acción: Todas</SelectItem>
                     <SelectItem value="publicar">Publicación</SelectItem>
+                    <SelectItem value="editar">Edición</SelectItem>
                     <SelectItem value="eliminar">Eliminación</SelectItem>
                     <SelectItem value="sesion">Sesión</SelectItem>
                     <SelectItem value="solicitud">Solicitud</SelectItem>
@@ -657,6 +783,8 @@ export default function AdminPage() {
                       const badgeVariant =
                         entry.action === "publicar"
                           ? "default"
+                          : entry.action === "editar"
+                          ? "outline"
                           : entry.action === "eliminar"
                           ? "destructive"
                           : entry.action === "solicitud"
@@ -666,6 +794,8 @@ export default function AdminPage() {
                       const actionLabel =
                         entry.action === "publicar"
                           ? "Publicación"
+                          : entry.action === "editar"
+                          ? "Edición"
                           : entry.action === "eliminar"
                           ? "Eliminación"
                           : entry.action === "solicitud"
@@ -697,6 +827,167 @@ export default function AdminPage() {
           </TabsContent>
         </section>
       </Tabs>
+
+      {/* Edit Property Dialog */}
+      <Dialog
+        open={editingProp !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingProp(null);
+        }}
+      >
+        <DialogContent className="max-w-2xl bg-ivory border-warm-border p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+          <DialogTitle className="font-serif text-2xl font-bold text-emerald-deep pr-8">
+            Editar publicación
+          </DialogTitle>
+          <form onSubmit={handleSaveEdit} className="flex flex-col gap-4 pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Título</label>
+                <input
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Estado</label>
+                <Select
+                  value={editStatus}
+                  onValueChange={(value) =>
+                    setEditStatus(value as NonNullable<Property["listingStatus"]>)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="publicada">Publicada</SelectItem>
+                    <SelectItem value="borrador">Borrador</SelectItem>
+                    <SelectItem value="reservada">Reservada</SelectItem>
+                    <SelectItem value="vendida">Vendida</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Categoría</label>
+                <Select
+                  value={editCategory}
+                  onValueChange={(value) => setEditCategory(value as "proyecto" | "segunda")}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="proyecto">Proyecto nuevo</SelectItem>
+                    <SelectItem value="segunda">Segunda mano</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Operación</label>
+                <Select
+                  value={editOperation}
+                  onValueChange={(value) => setEditOperation(value as "compra" | "alquiler")}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compra">Venta</SelectItem>
+                    <SelectItem value="alquiler">Alquiler</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Precio (USD)</label>
+                <input
+                  required
+                  type="number"
+                  value={editPriceNum}
+                  onChange={(e) => setEditPriceNum(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Zona</label>
+                <input
+                  required
+                  value={editZone}
+                  onChange={(e) => setEditZone(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Recámaras</label>
+                <input
+                  value={editBedrooms}
+                  onChange={(e) => setEditBedrooms(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Baños</label>
+                <input
+                  value={editBathrooms}
+                  onChange={(e) => setEditBathrooms(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Área</label>
+                <input
+                  value={editArea}
+                  onChange={(e) => setEditArea(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Mantenimiento</label>
+                <input
+                  value={editMaintenance}
+                  onChange={(e) => setEditMaintenance(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-emerald-deep">Entrega</label>
+                <input
+                  value={editDelivery}
+                  onChange={(e) => setEditDelivery(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-emerald-deep">Resumen</label>
+              <textarea
+                rows={3}
+                value={editSummary}
+                onChange={(e) => setEditSummary(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditingProp(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Guardar cambios</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

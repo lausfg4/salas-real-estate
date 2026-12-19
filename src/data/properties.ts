@@ -27,6 +27,7 @@ export interface Property {
   image: string;
   gallery: string[];
   featured?: boolean;
+  listingStatus?: "borrador" | "publicada" | "reservada" | "vendida";
 }
 
 export const properties: Property[] = [

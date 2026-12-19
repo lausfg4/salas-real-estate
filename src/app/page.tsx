@@ -27,11 +27,12 @@ export default function HomePage() {
   const [zone, setZone] = useState("all");
   const [category, setCategory] = useState("all");
 
-  const featuredProject = properties.find((p) => p.featured) || properties[0];
-  const secondaryProjects = properties
+  const publicProperties = properties.filter((p) => p.listingStatus !== "borrador");
+  const featuredProject = publicProperties.find((p) => p.featured) || publicProperties[0];
+  const secondaryProjects = publicProperties
     .filter((p) => p.category === "proyecto" && p.slug !== featuredProject?.slug)
     .slice(0, 2);
-  const resaleProperties = properties.filter((p) => p.category === "segunda").slice(0, 3);
+  const resaleProperties = publicProperties.filter((p) => p.category === "segunda").slice(0, 3);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();

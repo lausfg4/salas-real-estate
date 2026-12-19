@@ -50,7 +50,10 @@ function CatalogViewInner({ category }: CatalogViewProps) {
   }, [searchParams]);
 
   const baseList = useMemo(
-    () => properties.filter((p) => p.category === category),
+    () =>
+      properties.filter(
+        (p) => p.category === category && p.listingStatus !== "borrador"
+      ),
     [properties, category]
   );
 

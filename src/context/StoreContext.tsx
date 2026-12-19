@@ -21,7 +21,7 @@ export interface Lead {
   createdAt: string;
 }
 
-export type AuditAction = "publicar" | "eliminar" | "sesion" | "solicitud";
+export type AuditAction = "publicar" | "editar" | "eliminar" | "sesion" | "solicitud";
 export type AuditEntity = "Proyecto" | "Propiedad" | "Lead" | "Sistema";
 
 export interface AuditEntry {
@@ -39,6 +39,7 @@ interface StoreContextType {
   logout: () => void;
   properties: Property[];
   addProperty: (prop: Property) => void;
+  updateProperty: (slug: string, updates: Partial<Property>) => void;
   deleteProperty: (slug: string) => void;
   favorites: string[];
   toggleFavorite: (slug: string) => void;
@@ -144,6 +145,7 @@ function mapDbProperty(row: Record<string, unknown>): Property {
     image: String(row.image || "/images/hero-tower.jpg"),
     gallery: Array.isArray(row.gallery) ? (row.gallery as string[]) : [],
     featured: Boolean(row.featured),
+    listingStatus: (row.listing_status as Property["listingStatus"]) || "publicada",
   };
 }
 
@@ -157,7 +159,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   async function loadAdminData() {
     try {
-      const [{ data: leadsData }, { data: auditData }] = await Promise.all([
+      const [{ data: propsData }, { data: leadsData }, { data: auditData }] = await Promise.all([
+        supabase
+          .from("properties")
+          .select("*")
+          .order("created_at", { ascending: false }),
         supabase
           .from("leads")
           .select("*")
@@ -168,6 +174,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           .order("created_at", { ascending: false })
           .limit(100),
       ]);
+      if (Array.isArray(propsData)) {
+        setProperties(propsData.map((r) => mapDbProperty(r as Record<string, unknown>)));
+      }
       if (Array.isArray(leadsData)) {
         setLeads(leadsData.map((r) => mapDbLead(r as Record<string, unknown>)));
       }
@@ -314,12 +323,59 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       image: prop.image,
       gallery: prop.gallery,
       featured: Boolean(prop.featured),
+      listing_status: prop.listingStatus || "publicada",
     }).then(() => {});
     pushAudit(
       "publicar",
       prop.category === "proyecto" ? "Proyecto" : "Propiedad",
       `Publicó "${prop.titleEs}" en ${prop.zone} (${prop.priceLabel})`
     );
+  }
+
+  function updateProperty(slug: string, updates: Partial<Property>) {
+    const target = properties.find((p) => p.slug === slug);
+    setProperties((prev) => {
+      const next = prev.map((p) => (p.slug === slug ? { ...p, ...updates } : p));
+      localStorage.setItem("salas_properties", JSON.stringify(next));
+      return next;
+    });
+
+    const dbPayload: Record<string, unknown> = {};
+    if (updates.category !== undefined) dbPayload.category = updates.category;
+    if (updates.operation !== undefined) dbPayload.operation = updates.operation;
+    if (updates.statusEs !== undefined) dbPayload.status_es = updates.statusEs;
+    if (updates.statusEn !== undefined) dbPayload.status_en = updates.statusEn;
+    if (updates.titleEs !== undefined) dbPayload.title_es = updates.titleEs;
+    if (updates.titleEn !== undefined) dbPayload.title_en = updates.titleEn;
+    if (updates.zone !== undefined) dbPayload.zone = updates.zone;
+    if (updates.priceLabel !== undefined) dbPayload.price_label = updates.priceLabel;
+    if (updates.priceNum !== undefined) dbPayload.price_num = updates.priceNum;
+    if (updates.bedrooms !== undefined) dbPayload.bedrooms = updates.bedrooms;
+    if (updates.bathrooms !== undefined) dbPayload.bathrooms = updates.bathrooms;
+    if (updates.area !== undefined) dbPayload.area = updates.area;
+    if (updates.parking !== undefined) dbPayload.parking = updates.parking;
+    if (updates.maintenance !== undefined) dbPayload.maintenance = updates.maintenance;
+    if (updates.deliveryEs !== undefined) dbPayload.delivery_es = updates.deliveryEs;
+    if (updates.deliveryEn !== undefined) dbPayload.delivery_en = updates.deliveryEn;
+    if (updates.summaryEs !== undefined) dbPayload.summary_es = updates.summaryEs;
+    if (updates.summaryEn !== undefined) dbPayload.summary_en = updates.summaryEn;
+    if (updates.descriptionEs !== undefined) dbPayload.description_es = updates.descriptionEs;
+    if (updates.descriptionEn !== undefined) dbPayload.description_en = updates.descriptionEn;
+    if (updates.featured !== undefined) dbPayload.featured = updates.featured;
+    if (updates.listingStatus !== undefined) dbPayload.listing_status = updates.listingStatus;
+
+    if (Object.keys(dbPayload).length > 0) {
+      supabase.from("properties").update(dbPayload).eq("slug", slug).then(() => {});
+    }
+
+    if (target) {
+      const statusNote = updates.listingStatus ? ` → ${updates.listingStatus}` : "";
+      pushAudit(
+        "editar",
+        (updates.category || target.category) === "proyecto" ? "Proyecto" : "Propiedad",
+        `Actualizó "${updates.titleEs || target.titleEs}"${statusNote}`
+      );
+    }
   }
 
   function deleteProperty(slug: string) {
@@ -393,6 +449,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         logout,
         properties,
         addProperty,
+        updateProperty,
         deleteProperty,
         favorites,
         toggleFavorite,
