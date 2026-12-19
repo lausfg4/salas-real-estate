@@ -3,13 +3,21 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Printer, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
+import { getPropertyRef } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function PropertyDetailPage({
   params,
@@ -22,6 +30,8 @@ export default function PropertyDetailPage({
   const [sent, setSent] = useState(false);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
+  const [visitDate, setVisitDate] = useState("");
+  const [visitSlot, setVisitSlot] = useState("manana");
   const [message, setMessage] = useState("");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -74,9 +84,29 @@ export default function PropertyDetailPage({
       ? property.gallery
       : [property.image];
 
+  const refCode = getPropertyRef(property.slug);
   const backHref = property.category === "proyecto" ? "/proyectos" : "/propiedades";
+  const slotLabels: Record<string, string> =
+    locale === "es"
+      ? {
+          manana: "Mañana (9:00 AM – 12:00 PM)",
+          mediodia: "Mediodía (12:00 PM – 2:00 PM)",
+          tarde: "Tarde (2:00 PM – 5:00 PM)",
+          finde: "Fin de semana",
+        }
+      : {
+          manana: "Morning (9:00 AM – 12:00 PM)",
+          mediodia: "Midday (12:00 PM – 2:00 PM)",
+          tarde: "Afternoon (2:00 PM – 5:00 PM)",
+          finde: "Weekend",
+        };
+  const scheduleSummary = visitDate
+    ? `${visitDate} · ${slotLabels[visitSlot] || slotLabels.manana}`
+    : slotLabels[visitSlot] || "";
   const waText = encodeURIComponent(
-    `Hola Nilka, me interesa la propiedad: ${title} (${property.zone})`
+    `Hola Nilka, me interesa la propiedad: ${title} (${property.zone}) [Ref: ${refCode}]${
+      visitDate ? ` — Fecha sugerida: ${scheduleSummary}` : ""
+    }`
   );
 
   function showPrev() {
@@ -91,12 +121,15 @@ export default function PropertyDetailPage({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const agendaNote = visitDate
+      ? `Fecha preferida: ${scheduleSummary}. `
+      : `Horario preferido: ${slotLabels[visitSlot]}. `;
     addLead({
       type: "visita",
       name: name.trim(),
       contact: contact.trim(),
-      message: message.trim() || `Solicitud de visita para ${title}.`,
-      propertyTitle: title,
+      message: `${agendaNote}${message.trim() || `Solicitud de visita para ${title}.`}`,
+      propertyTitle: `[${refCode}] ${title}`,
     });
     setSent(true);
     toast.success(
@@ -104,8 +137,8 @@ export default function PropertyDetailPage({
       {
         description:
           locale === "es"
-            ? "Nilka recibirá tu mensaje y te contactará pronto."
-            : "Nilka received your message and will contact you shortly.",
+            ? `Ref: ${refCode} · Nilka te confirmará la cita pronto.`
+            : `Ref: ${refCode} · Nilka will confirm your appointment shortly.`,
       }
     );
   }
@@ -115,13 +148,24 @@ export default function PropertyDetailPage({
 
   return (
     <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-10 md:py-14 flex flex-col gap-10">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-brand hover:text-emerald-deep self-start"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        {t.detail.back}
-      </Link>
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-brand hover:text-emerald-deep"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          {t.detail.back}
+        </Link>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => window.print()}
+        >
+          <Printer className="w-4 h-4" />
+          {locale === "es" ? "Descargar ficha PDF" : "Download PDF sheet"}
+        </Button>
+      </div>
 
       {/* Asymmetric Photo Gallery (click to zoom) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -214,8 +258,9 @@ export default function PropertyDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
         <div className="lg:col-span-8 flex flex-col gap-9">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Badge variant="champagne">{status}</Badge>
+              <Badge variant="outline">Ref: {refCode}</Badge>
               <span className="text-sm font-medium text-champagne">{property.zone}, Panamá</span>
             </div>
             <h1 className="font-serif font-bold text-3xl md:text-5xl text-emerald-deep">{title}</h1>
@@ -290,7 +335,7 @@ export default function PropertyDetailPage({
         </div>
 
         {/* Sticky Advisory Card */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-28 bg-white border border-warm-border p-7 flex flex-col gap-5 rounded-[2px]">
+        <aside className="no-print lg:col-span-4 lg:sticky lg:top-28 bg-white border border-warm-border p-7 flex flex-col gap-5 rounded-[2px]">
           <div className="flex items-center gap-4">
             <img
               src="/images/portrait-nilka.jpg"
@@ -332,6 +377,45 @@ export default function PropertyDetailPage({
                   className={inputClass}
                 />
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-emerald-deep inline-flex items-center gap-1">
+                    <CalendarDays className="w-3.5 h-3.5 text-emerald-brand" />
+                    {locale === "es" ? "Fecha preferida" : "Preferred date"}
+                  </label>
+                  <input
+                    type="date"
+                    value={visitDate}
+                    onChange={(e) => setVisitDate(e.target.value)}
+                    min={new Date().toISOString().split("T")[0]}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-emerald-deep">
+                    {locale === "es" ? "Horario" : "Time slot"}
+                  </label>
+                  <Select value={visitSlot} onValueChange={setVisitSlot}>
+                    <SelectTrigger className="h-[42px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="manana">
+                        {locale === "es" ? "Mañana (9–12)" : "Morning (9–12)"}
+                      </SelectItem>
+                      <SelectItem value="mediodia">
+                        {locale === "es" ? "Mediodía (12–2)" : "Midday (12–2)"}
+                      </SelectItem>
+                      <SelectItem value="tarde">
+                        {locale === "es" ? "Tarde (2–5)" : "Afternoon (2–5)"}
+                      </SelectItem>
+                      <SelectItem value="finde">
+                        {locale === "es" ? "Fin de semana" : "Weekend"}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-emerald-deep">
                   {t.detail.formMessage}
@@ -358,6 +442,22 @@ export default function PropertyDetailPage({
             {t.detail.whatsappConsult}
           </a>
         </aside>
+      </div>
+
+      {/* Print-only contact footer */}
+      <div className="hidden print:flex items-center justify-between border-t border-warm-border pt-6 mt-6 text-sm text-charcoal">
+        <div>
+          <p className="font-serif font-bold text-lg text-emerald-deep">
+            Salas Real Estate &amp; Design
+          </p>
+          <p className="text-xs text-stone-muted">
+            Nilka Salas · Asesoría inmobiliaria en Panamá
+          </p>
+        </div>
+        <div className="text-right text-xs text-stone-muted">
+          <p>Ref: {refCode}</p>
+          <p>WhatsApp: +507 6000-0000</p>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Reveal } from "@/components/Reveal";
 import { useLanguage } from "@/context/LanguageContext";
@@ -49,8 +50,64 @@ export default function VendeOAlquilaPage() {
     );
   }
 
+  const faqs =
+    locale === "es"
+      ? [
+          {
+            q: "¿Cuánto tiempo toma vender o alquilar una propiedad en Panamá?",
+            a: "Depende de la zona, el precio de mercado y la presentación. Con una valoración realista y fotografía profesional, la mayoría de propiedades bien posicionadas reciben visitas calificadas desde las primeras dos semanas.",
+          },
+          {
+            q: "¿Tiene algún costo la valoración inicial?",
+            a: "No. La primera conversación y estimación de rango de precio de mercado para tu propiedad es completamente sin compromiso.",
+          },
+          {
+            q: "¿Atienden también propiedades para alquiler o solo venta?",
+            a: "Ambos. Gestionamos venta y alquiler residencial, así como proyectos nuevos en preventa y entrega inmediata en las principales zonas de Ciudad de Panamá y playa.",
+          },
+          {
+            q: "¿Acompañan el proceso legal y bancario hasta el cierre?",
+            a: "Sí. Coordinamos visitas filtradas, negociación, documentación básica y acompañamiento con abogados y entidades bancarias hasta la entrega de llaves.",
+          },
+        ]
+      : [
+          {
+            q: "How long does it take to sell or rent a property in Panama?",
+            a: "It depends on location, market pricing, and presentation. With accurate pricing and professional photography, well-positioned listings typically receive qualified viewings within the first two weeks.",
+          },
+          {
+            q: "Is there any fee for the initial valuation?",
+            a: "No. The initial consultation and market price range estimate for your property is completely complimentary.",
+          },
+          {
+            q: "Do you handle both rentals and sales?",
+            a: "Yes. We represent residential sales and rentals, as well as presale and move-in-ready new developments across Panama City and beach communities.",
+          },
+          {
+            q: "Do you assist through legal and banking closing steps?",
+            a: "Yes. We coordinate vetted showings, negotiation, documentation, and close alongside trusted attorneys and banks through handover.",
+          },
+        ];
+
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       {/* Hero Band */}
       <section className="bg-emerald-deep text-ivory py-16 md:py-20">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col gap-4 max-w-3xl">
@@ -186,6 +243,38 @@ export default function VendeOAlquilaPage() {
               </Button>
             </form>
           )}
+        </div>
+      </section>
+
+      {/* FAQ Section (SEO + GEO) */}
+      <section className="bg-cream border-t border-warm-border py-16 md:py-20">
+        <div className="max-w-3xl mx-auto px-5 md:px-12 flex flex-col gap-8">
+          <div className="flex flex-col gap-2">
+            <h2 className="font-serif font-bold text-3xl text-emerald-deep">
+              {locale === "es" ? "Preguntas frecuentes" : "Frequently asked questions"}
+            </h2>
+            <p className="text-sm text-stone-muted">
+              {locale === "es"
+                ? "Respuestas claras antes de vender, alquilar o invertir en Panamá."
+                : "Clear answers before selling, renting, or investing in Panama."}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {faqs.map((item) => (
+              <details
+                key={item.q}
+                className="group bg-white border border-warm-border rounded-[2px] px-6 py-4"
+              >
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-serif font-semibold text-base text-emerald-deep">
+                  {item.q}
+                  <ChevronDown className="w-4 h-4 shrink-0 text-champagne transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="text-sm text-stone-muted leading-relaxed pt-3 border-t border-warm-border/70 mt-3">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
     </div>

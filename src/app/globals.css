@@ -31,3 +31,18 @@ body {
   background-color: #046A38;
   color: #FAF9F6;
 }
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  html {
+    background-color: #ffffff !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
