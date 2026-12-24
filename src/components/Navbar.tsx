@@ -109,7 +109,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile Controls */}
-        <div className="flex xl:hidden items-center gap-3">
+        <div className="flex xl:hidden items-center gap-2">
           <button
             type="button"
             onClick={() => setLocale(locale === "es" ? "en" : "es")}
@@ -117,6 +117,30 @@ export function Navbar() {
           >
             {locale.toUpperCase()}
           </button>
+          <Link
+            href={user ? (user.role === "admin" ? "/admin" : "/perfil") : "/login"}
+            aria-label={
+              user
+                ? user.role === "admin"
+                  ? "Panel Admin"
+                  : user.name.split(" ")[0]
+                : locale === "es"
+                ? "Ingresar"
+                : "Sign in"
+            }
+            className="inline-flex items-center gap-1.5 border border-warm-border hover:border-emerald-brand text-emerald-deep text-xs font-semibold px-2.5 py-1.5 rounded-[2px] transition-colors"
+          >
+            <UserIcon className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {user
+                ? user.role === "admin"
+                  ? "Admin"
+                  : user.name.split(" ")[0]
+                : locale === "es"
+                ? "Ingresar"
+                : "Sign in"}
+            </span>
+          </Link>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button
