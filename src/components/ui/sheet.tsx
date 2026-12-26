@@ -17,7 +17,7 @@ const SheetOverlay = React.forwardRef<
   <SheetPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-emerald-deep/40 backdrop-blur-[2px] transition-opacity",
+      "ui-overlay fixed inset-0 z-50 bg-emerald-deep/40 backdrop-blur-[2px]",
       className
     )}
     {...props}
@@ -39,10 +39,10 @@ const SheetContent = React.forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed z-50 flex flex-col gap-5 overflow-y-auto bg-ivory p-6 shadow-xl border-warm-border transition-transform",
-        side === "right" && "inset-y-0 right-0 h-full w-full max-w-sm border-l",
-        side === "left" && "inset-y-0 left-0 h-full w-full max-w-sm border-r",
-        side === "bottom" && "inset-x-0 bottom-0 max-h-[85vh] border-t",
+        "fixed z-50 flex flex-col gap-5 overflow-y-auto bg-ivory p-6 shadow-xl border-warm-border pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+        side === "right" && "ui-sheet-right inset-y-0 right-0 h-[100dvh] w-full max-w-sm border-l",
+        side === "left" && "ui-sheet-left inset-y-0 left-0 h-[100dvh] w-full max-w-sm border-r",
+        side === "bottom" && "ui-sheet-bottom inset-x-0 bottom-0 max-h-[85dvh] border-t",
         className
       )}
       {...props}

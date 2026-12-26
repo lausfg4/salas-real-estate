@@ -49,13 +49,13 @@ export default function PerfilPage() {
   return (
     <div>
       {/* Profile Header */}
-      <section className="bg-cream border-b border-warm-border py-12 md:py-14">
-        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <Badge variant={user.role === "admin" ? "champagne" : "secondary"} className="self-start">
+      <section className="bg-cream border-b border-warm-border py-14 md:py-16">
+        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-champagne">
               {user.role === "admin" ? "Administradora" : "Perfil de cliente"}
-            </Badge>
-            <h1 className="font-serif font-bold text-3xl md:text-4xl text-emerald-deep">
+            </span>
+            <h1 className="font-serif font-medium text-3xl md:text-4xl lg:text-[42px] text-emerald-deep tracking-[-0.02em]">
               Hola, {user.name}
             </h1>
             <p className="text-sm text-stone-muted">{user.email}</p>
@@ -85,8 +85,8 @@ export default function PerfilPage() {
 
       <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-14 flex flex-col gap-16">
         {/* 1. Recently Viewed */}
-        <section className="flex flex-col gap-6">
-          <h2 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
+        <section className="flex flex-col gap-8">
+          <h2 className="font-serif font-medium text-2xl md:text-3xl text-emerald-deep tracking-[-0.015em] pb-4 border-b border-warm-border">
             {locale === "es" ? "Propiedades vistas recientemente" : "Recently viewed properties"}
           </h2>
           {recentProps.length === 0 ? (
@@ -108,8 +108,8 @@ export default function PerfilPage() {
         </section>
 
         {/* 2. Saved / Favorites */}
-        <section className="flex flex-col gap-6">
-          <h2 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
+        <section className="flex flex-col gap-8">
+          <h2 className="font-serif font-medium text-2xl md:text-3xl text-emerald-deep tracking-[-0.015em] pb-4 border-b border-warm-border tabular-nums">
             {locale === "es" ? "Propiedades guardadas" : "Saved properties"} ({favProps.length})
           </h2>
           {favProps.length === 0 ? (

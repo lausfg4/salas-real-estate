@@ -109,26 +109,41 @@ export default function VendeOAlquilaPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
       {/* Hero Band */}
-      <section className="bg-emerald-deep text-ivory py-16 md:py-20">
-        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col gap-4 max-w-3xl">
-          <h1 className="font-serif font-bold text-4xl md:text-5xl text-ivory leading-tight">
-            {t.sellPage.title}
-          </h1>
-          <p className="text-base text-cream/85 leading-relaxed">{t.sellPage.subtitle}</p>
+      <section className="bg-emerald-deep text-ivory py-20 md:py-24">
+        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20">
+          <div className="flex flex-col gap-5 max-w-3xl">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-champagne">
+              {locale === "es" ? "Asesoría a propietarios" : "Owner advisory"}
+            </span>
+            <h1 className="font-serif font-medium text-4xl md:text-5xl lg:text-[54px] text-ivory leading-[1.08] tracking-[-0.02em]">
+              {t.sellPage.title}
+            </h1>
+            <p className="text-base md:text-lg text-cream/85 leading-relaxed max-w-2xl">
+              {t.sellPage.subtitle}
+            </p>
+          </div>
         </div>
       </section>
 
       {/* 3 Steps */}
-      <section className="bg-cream border-b border-warm-border py-14 md:py-16">
-        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <section className="bg-cream border-b border-warm-border py-16 md:py-20">
+        <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12">
           {[
-            ["01", t.sellPage.step1Title, t.sellPage.step1Desc],
-            ["02", t.sellPage.step2Title, t.sellPage.step2Desc],
-            ["03", t.sellPage.step3Title, t.sellPage.step3Desc],
-          ].map(([num, title, desc]) => (
-            <Reveal key={num} className="bg-white border border-warm-border p-7 flex flex-col gap-3">
-              <span className="font-serif font-bold text-2xl text-champagne">{num}</span>
-              <h2 className="font-serif font-semibold text-xl text-emerald-deep">{title}</h2>
+            [t.sellPage.step1Title, t.sellPage.step1Desc],
+            [t.sellPage.step2Title, t.sellPage.step2Desc],
+            [t.sellPage.step3Title, t.sellPage.step3Desc],
+          ].map(([title, desc], idx) => (
+            <Reveal
+              key={title}
+              delay={idx * 0.08}
+              className="pt-6 border-t-2 border-champagne flex flex-col gap-2.5"
+            >
+              <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-stone-muted tabular-nums">
+                {locale === "es" ? `Paso ${idx + 1}` : `Step ${idx + 1}`}
+              </span>
+              <h2 className="font-serif font-medium text-2xl text-emerald-deep tracking-[-0.01em]">
+                {title}
+              </h2>
               <p className="text-sm text-stone-muted leading-relaxed">{desc}</p>
             </Reveal>
           ))}
@@ -136,9 +151,9 @@ export default function VendeOAlquilaPage() {
       </section>
 
       {/* Valuation Form */}
-      <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-16 md:py-20">
-        <div className="max-w-3xl mx-auto bg-white border border-warm-border rounded-[2px] p-8 md:p-12 flex flex-col gap-6">
-          <h2 className="font-serif font-bold text-2xl md:text-3xl text-emerald-deep">
+      <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-20 md:py-24">
+        <div className="max-w-3xl mx-auto bg-ivory border border-warm-border rounded-[2px] p-8 md:p-12 lg:p-14 flex flex-col gap-7">
+          <h2 className="font-serif font-medium text-2xl md:text-3xl lg:text-[34px] text-emerald-deep tracking-[-0.015em]">
             {t.sellPage.formTitle}
           </h2>
 
@@ -247,29 +262,29 @@ export default function VendeOAlquilaPage() {
       </section>
 
       {/* FAQ Section (SEO + GEO) */}
-      <section className="bg-cream border-t border-warm-border py-16 md:py-20">
-        <div className="max-w-3xl mx-auto px-5 md:px-12 flex flex-col gap-8">
+      <section className="bg-cream border-t border-warm-border py-20 md:py-24">
+        <div className="max-w-3xl mx-auto px-5 md:px-12 flex flex-col gap-10">
           <div className="flex flex-col gap-2">
-            <h2 className="font-serif font-bold text-3xl text-emerald-deep">
+            <h2 className="font-serif font-medium text-3xl md:text-4xl text-emerald-deep tracking-[-0.02em]">
               {locale === "es" ? "Preguntas frecuentes" : "Frequently asked questions"}
             </h2>
-            <p className="text-sm text-stone-muted">
+            <p className="text-sm md:text-base text-stone-muted">
               {locale === "es"
                 ? "Respuestas claras antes de vender, alquilar o invertir en Panamá."
                 : "Clear answers before selling, renting, or investing in Panama."}
             </p>
           </div>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col border-b border-warm-border">
             {faqs.map((item) => (
               <details
                 key={item.q}
-                className="group bg-white border border-warm-border rounded-[2px] px-6 py-4"
+                className="group border-t border-warm-border py-5"
               >
-                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-serif font-semibold text-base text-emerald-deep">
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-serif font-medium text-lg text-emerald-deep">
                   {item.q}
-                  <ChevronDown className="w-4 h-4 shrink-0 text-champagne transition-transform group-open:rotate-180" />
+                  <ChevronDown className="w-4 h-4 shrink-0 text-champagne transition-transform duration-300 group-open:rotate-180" />
                 </summary>
-                <p className="text-sm text-stone-muted leading-relaxed pt-3 border-t border-warm-border/70 mt-3">
+                <p className="text-sm text-stone-muted leading-relaxed pt-3 max-w-2xl">
                   {item.a}
                 </p>
               </details>

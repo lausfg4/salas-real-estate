@@ -15,26 +15,26 @@ export default function InterioresPage() {
   return (
     <section className="bg-emerald-deep text-ivory min-h-[calc(100vh-80px)] grid grid-cols-1 lg:grid-cols-12">
       {/* Left Editorial Column */}
-      <div className="lg:col-span-6 px-5 md:px-12 lg:px-20 py-16 md:py-24 flex flex-col justify-center gap-8">
+      <div className="lg:col-span-6 px-5 md:px-12 lg:px-20 py-20 md:py-28 flex flex-col justify-center gap-10">
         <Reveal className="flex flex-col gap-6">
-          <span className="self-start border border-champagne text-champagne text-xs font-semibold tracking-[0.14em] px-3.5 py-1.5 rounded-[2px]">
+          <span className="self-start border border-champagne/80 text-champagne text-[11px] font-medium uppercase tracking-[0.16em] px-3.5 py-1.5 rounded-[2px]">
             {t.interiors.badge}
           </span>
-          <h1 className="font-serif font-bold text-4xl md:text-5xl text-ivory leading-[1.14]">
+          <h1 className="font-serif font-medium text-4xl md:text-5xl lg:text-[54px] text-ivory leading-[1.08] tracking-[-0.02em]">
             {t.interiors.title}
           </h1>
-          <p className="text-base text-cream/85 leading-relaxed max-w-xl">{t.interiors.desc}</p>
+          <p className="text-base md:text-lg text-cream/85 leading-relaxed max-w-xl">{t.interiors.desc}</p>
         </Reveal>
 
-        <Reveal delay={0.1} className="flex flex-col">
+        <Reveal delay={0.1} className="flex flex-col border-b border-ivory/15">
           {[
             [t.interiors.p1Title, t.interiors.p1Desc],
             [t.interiors.p2Title, t.interiors.p2Desc],
             [t.interiors.p3Title, t.interiors.p3Desc],
           ].map(([title, desc]) => (
-            <div key={title} className="py-4 border-t border-emerald-brand/60 flex flex-col gap-1">
-              <p className="font-serif font-semibold text-base text-champagne">{title}</p>
-              <p className="text-sm text-cream/80">{desc}</p>
+            <div key={title} className="py-5 border-t border-ivory/15 flex flex-col gap-1">
+              <p className="font-serif font-medium text-lg text-champagne">{title}</p>
+              <p className="text-sm text-cream/80 leading-relaxed">{desc}</p>
             </div>
           ))}
         </Reveal>
@@ -103,9 +103,9 @@ export default function InterioresPage() {
               "linear-gradient(180deg, rgba(2,40,25,0.05) 0%, rgba(2,40,25,0.65) 100%)",
           }}
         />
-        <div className="absolute bottom-8 left-8 right-8 sm:right-auto bg-emerald-deep/90 border border-champagne px-6 py-4 backdrop-blur-sm">
-          <p className="font-serif font-semibold text-base text-ivory">{t.interiors.captionTitle}</p>
-          <p className="text-xs text-cream/80 mt-0.5">{t.interiors.captionSub}</p>
+        <div className="absolute bottom-8 left-8 right-8 sm:right-auto bg-emerald-deep/90 border border-champagne/80 px-6 py-4 rounded-[2px] backdrop-blur-sm">
+          <p className="font-serif font-medium text-lg text-ivory">{t.interiors.captionTitle}</p>
+          <p className="text-xs text-cream/80 mt-0.5 tracking-[0.04em]">{t.interiors.captionSub}</p>
         </div>
       </div>
     </section>

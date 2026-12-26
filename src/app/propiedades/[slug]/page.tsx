@@ -260,46 +260,50 @@ export default function PropertyDetailPage({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <Badge variant="champagne">{status}</Badge>
-              <Badge variant="outline">Ref: {refCode}</Badge>
-              <span className="text-sm font-medium text-champagne">{property.zone}, Panamá</span>
+              <Badge variant="outline" className="tabular-nums">Ref: {refCode}</Badge>
+              <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-champagne">
+                {property.zone}, Panamá
+              </span>
             </div>
-            <h1 className="font-serif font-bold text-3xl md:text-5xl text-emerald-deep">{title}</h1>
-            <p className="text-2xl md:text-3xl font-semibold text-emerald-brand">
+            <h1 className="font-serif font-medium text-3xl md:text-5xl text-emerald-deep leading-[1.08] tracking-[-0.02em]">
+              {title}
+            </h1>
+            <p className="text-2xl md:text-3xl font-semibold text-emerald-brand tabular-nums">
               {property.priceLabel}
             </p>
           </div>
 
           {/* Structured Specs Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-5 py-6 border-y border-warm-border">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-5 py-7 border-y border-warm-border">
             <div>
-              <p className="font-serif font-bold text-xl text-emerald-deep">{property.bedrooms}</p>
-              <p className="text-xs text-stone-muted">{t.detail.bedrooms}</p>
+              <p className="font-serif font-medium text-xl text-emerald-deep tabular-nums">{property.bedrooms}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.bedrooms}</p>
             </div>
             <div>
-              <p className="font-serif font-bold text-xl text-emerald-deep">{property.bathrooms}</p>
-              <p className="text-xs text-stone-muted">{t.detail.bathrooms}</p>
+              <p className="font-serif font-medium text-xl text-emerald-deep tabular-nums">{property.bathrooms}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.bathrooms}</p>
             </div>
             <div>
-              <p className="font-serif font-bold text-xl text-emerald-deep">{property.area}</p>
-              <p className="text-xs text-stone-muted">{t.detail.area}</p>
+              <p className="font-serif font-medium text-xl text-emerald-deep tabular-nums">{property.area}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.area}</p>
             </div>
             <div>
-              <p className="font-serif font-bold text-xl text-emerald-deep">{property.parking}</p>
-              <p className="text-xs text-stone-muted">{t.detail.parking}</p>
+              <p className="font-serif font-medium text-xl text-emerald-deep tabular-nums">{property.parking}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.parking}</p>
             </div>
             <div>
-              <p className="font-serif font-bold text-lg text-emerald-deep">{property.maintenance}</p>
-              <p className="text-xs text-stone-muted">{t.detail.maintenance}</p>
+              <p className="font-serif font-medium text-lg text-emerald-deep tabular-nums">{property.maintenance}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.maintenance}</p>
             </div>
             <div>
-              <p className="font-serif font-bold text-lg text-emerald-deep">{delivery}</p>
-              <p className="text-xs text-stone-muted">{t.detail.delivery}</p>
+              <p className="font-serif font-medium text-lg text-emerald-deep">{delivery}</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] text-stone-muted mt-0.5">{t.detail.delivery}</p>
             </div>
           </div>
 
           {/* Description */}
           <div className="flex flex-col gap-3">
-            <h2 className="font-serif font-semibold text-2xl text-emerald-deep">
+            <h2 className="font-serif font-medium text-2xl text-emerald-deep tracking-[-0.015em]">
               {t.detail.aboutProp}
             </h2>
             <p className="text-base text-stone-muted leading-relaxed">{desc}</p>
@@ -307,7 +311,7 @@ export default function PropertyDetailPage({
 
           {/* Amenities */}
           <div className="flex flex-col gap-4">
-            <h2 className="font-serif font-semibold text-2xl text-emerald-deep">
+            <h2 className="font-serif font-medium text-2xl text-emerald-deep tracking-[-0.015em]">
               {t.detail.amenities}
             </h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">

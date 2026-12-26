@@ -206,10 +206,26 @@ function CatalogViewInner({ category }: CatalogViewProps) {
   return (
     <div>
       {/* Header Band */}
-      <section className="bg-cream border-b border-warm-border py-14 md:py-16">
+      <section className="bg-cream border-b border-warm-border py-16 md:py-20">
         <div className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 flex flex-col gap-5">
-          <h1 className="font-serif font-bold text-4xl md:text-5xl text-emerald-deep">{title}</h1>
-          <p className="text-base text-stone-muted max-w-2xl leading-relaxed">{subtitle}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-champagne">
+              {category === "proyecto"
+                ? locale === "es"
+                  ? "Desarrollos seleccionados"
+                  : "Curated developments"
+                : locale === "es"
+                ? "Portafolio residencial"
+                : "Residential portfolio"}
+            </span>
+            <span className="text-xs font-medium text-stone-muted tabular-nums">
+              {filtered.length} {resultWord}
+            </span>
+          </div>
+          <h1 className="font-serif font-medium text-4xl md:text-5xl lg:text-[54px] text-emerald-deep leading-[1.08] tracking-[-0.02em]">
+            {title}
+          </h1>
+          <p className="text-base md:text-lg text-stone-muted max-w-2xl leading-relaxed">{subtitle}</p>
 
           {/* Mobile filter drawer (shadcn Sheet) */}
           <div className="md:hidden pt-2">
@@ -261,7 +277,7 @@ function CatalogViewInner({ category }: CatalogViewProps) {
           </div>
 
           {/* Desktop Filter Bar */}
-          <div className="hidden md:inline-flex flex-wrap items-center gap-3 bg-white border border-warm-border p-3.5 rounded-[2px] mt-2 self-start">
+          <div className="hidden md:inline-flex flex-wrap items-center gap-3 bg-ivory border border-warm-border p-3 rounded-[2px] mt-3 self-start">
             {filterSelects(false)}
             {activeChips.length > 0 && (
               <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
@@ -273,10 +289,10 @@ function CatalogViewInner({ category }: CatalogViewProps) {
       </section>
 
       {/* Active Filters & Result Count + Grid */}
-      <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-12 md:py-16 flex flex-col gap-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm font-semibold text-emerald-deep">
-            {t.catalog.showing} {filtered.length} {resultWord}
+      <section className="max-w-[1440px] mx-auto px-5 md:px-12 lg:px-20 py-14 md:py-20 flex flex-col gap-10">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-warm-border">
+          <p className="text-sm font-medium text-emerald-deep tabular-nums">
+            {t.catalog.showing} <strong className="font-semibold">{filtered.length}</strong> {resultWord}
           </p>
           {activeChips.length > 0 && (
             <div className="flex flex-wrap items-center gap-2.5">

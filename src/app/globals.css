@@ -14,10 +14,17 @@
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 html {
   scroll-behavior: smooth;
   background-color: #FAF9F6;
   color: #1C1F1D;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -25,11 +32,189 @@ body {
   background-color: #FAF9F6;
   color: #1C1F1D;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #046A38;
+  outline-offset: 2px;
 }
 
 ::selection {
   background-color: #046A38;
   color: #FAF9F6;
+}
+
+/* Radix UI Motion Primitives — Emil Kowalski curves */
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes sheet-right-in {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-right-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(100%, 0, 0); }
+}
+@keyframes sheet-left-in {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-left-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-100%, 0, 0); }
+}
+@keyframes sheet-bottom-in {
+  from { transform: translate3d(0, 100%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes sheet-bottom-out {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 100%, 0); }
+}
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes popover-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.ui-overlay[data-state="open"] {
+  animation: overlay-in 200ms var(--ease-out) both;
+}
+.ui-overlay[data-state="closed"] {
+  animation: overlay-out 160ms var(--ease-out) both;
+}
+
+.ui-dialog[data-state="open"] {
+  animation: dialog-in 220ms var(--ease-out) both;
+}
+.ui-dialog[data-state="closed"] {
+  animation: dialog-out 150ms var(--ease-out) both;
+}
+
+.ui-sheet-right[data-state="open"] {
+  animation: sheet-right-in 320ms var(--ease-drawer) both;
+}
+.ui-sheet-right[data-state="closed"] {
+  animation: sheet-right-out 220ms var(--ease-out) both;
+}
+.ui-sheet-left[data-state="open"] {
+  animation: sheet-left-in 320ms var(--ease-drawer) both;
+}
+.ui-sheet-left[data-state="closed"] {
+  animation: sheet-left-out 220ms var(--ease-out) both;
+}
+.ui-sheet-bottom[data-state="open"] {
+  animation: sheet-bottom-in 320ms var(--ease-drawer) both;
+}
+.ui-sheet-bottom[data-state="closed"] {
+  animation: sheet-bottom-out 220ms var(--ease-out) both;
+}
+
+.ui-select-content {
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.ui-select-content[data-state="open"] {
+  animation: popover-in 160ms var(--ease-out) both;
+}
+.ui-select-content[data-state="closed"] {
+  animation: popover-out 120ms var(--ease-out) both;
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-progress-bar {
+  transform-origin: left center;
+  animation: hero-progress 5200ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {
